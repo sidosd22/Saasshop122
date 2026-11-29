@@ -47,7 +47,7 @@ class ExpenseDialog(QDialog):
         self.cb_category = QComboBox()
         for cat in ExpenseCategory:
             self.cb_category.addItem(cat.value, cat.value)
-        form.addRow("Catégorie *:", self.cb_category)
+        form.addRow(self.translator.translate_text("Catégorie *:"), self.cb_category)
 
         self.sp_amount = QDoubleSpinBox()
         self.sp_amount.setRange(0.01, 100000000.0)
@@ -59,34 +59,34 @@ class ExpenseDialog(QDialog):
         self.dt_date = QDateEdit()
         self.dt_date.setCalendarPopup(True)
         self.dt_date.setDate(QDate.currentDate())
-        form.addRow("Date Dépense:", self.dt_date)
+        form.addRow(self.translator.translate_text("Date Dépense:"), self.dt_date)
 
         self.txt_desc = QLineEdit()
-        self.txt_desc.setPlaceholderText("ex: Facture Sonelgaz Électricité Février")
+        self.txt_desc.setPlaceholderText(self.translator.translate_text("ex: Facture Sonelgaz Électricité Février"))
         form.addRow("Motif / Description *:", self.txt_desc)
 
         self.txt_recipient = QLineEdit()
-        self.txt_recipient.setPlaceholderText("Bénéficiaire / Fournisseur")
-        form.addRow("Bénéficiaire:", self.txt_recipient)
+        self.txt_recipient.setPlaceholderText(self.translator.translate_text("Bénéficiaire / Fournisseur"))
+        form.addRow(self.translator.translate_text("Bénéficiaire:"), self.txt_recipient)
 
         self.cb_method = QComboBox()
         self.cb_method.addItems(["ESPECES", "CHEQUE", "VIREMENT", "CARTE_BANCAIRE"])
-        form.addRow("Mode de Paiement:", self.cb_method)
+        form.addRow(self.translator.translate_text("Mode de Paiement:"), self.cb_method)
 
         self.txt_ref = QLineEdit()
-        self.txt_ref.setPlaceholderText("N° Facture / Reçu pièce comptable")
-        form.addRow("Réf / N° Pièce:", self.txt_ref)
+        self.txt_ref.setPlaceholderText(self.translator.translate_text("N° Facture / Reçu pièce comptable"))
+        form.addRow(self.translator.translate_text("Réf / N° Pièce:"), self.txt_ref)
 
         layout.addLayout(form)
 
         b_layout = QHBoxLayout()
         b_layout.addStretch()
 
-        btn_cancel = QPushButton("Annuler")
+        btn_cancel = QPushButton(self.translator.translate_text("Annuler"))
         btn_cancel.setObjectName("btnSecondary")
         btn_cancel.clicked.connect(self.reject)
 
-        btn_save = QPushButton("Enregistrer")
+        btn_save = QPushButton(self.translator.translate_text("Enregistrer"))
         btn_save.setObjectName("btnSuccess")
         btn_save.clicked.connect(self._validate_and_submit)
 
@@ -193,7 +193,7 @@ class ExpensesView(QWidget):
 
             self.table.setItem(row, 6, QTableWidgetItem(e.payment_method))
 
-            btn_del = QPushButton("Supprimer")
+            btn_del = QPushButton(self.translator.translate_text("Supprimer"))
             btn_del.setObjectName("btnDanger")
             btn_del.setMinimumWidth(105)
             btn_del.setMinimumHeight(32)

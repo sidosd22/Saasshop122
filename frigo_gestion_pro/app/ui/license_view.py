@@ -56,11 +56,11 @@ class LicenseView(QWidget):
         c_layout.setSpacing(16)
 
         # 1. Hardware ID Section
-        grp_hw = QGroupBox("1. Identifiant Machine Unique (Empreinte Matérielle)")
+        grp_hw = QGroupBox(self.translator.translate_text("1. Identifiant Machine Unique (Empreinte Matérielle)"))
         gh_l = QVBoxLayout(grp_hw)
         gh_l.setSpacing(8)
 
-        gh_l.addWidget(QLabel("Transmettez cet identifiant machine unique à votre fournisseur pour obtenir votre clé :"))
+        gh_l.addWidget(QLabel(self.translator.translate_text("Transmettez cet identifiant machine unique à votre fournisseur pour obtenir votre clé :")))
 
         hw_row = QHBoxLayout()
         self.txt_machine_id = QLineEdit(self.license_service.get_machine_id())
@@ -77,11 +77,11 @@ class LicenseView(QWidget):
         c_layout.addWidget(grp_hw)
 
         # 2. License Status Section
-        grp_st = QGroupBox("2. État Actuel de la Licence Logicielle")
+        grp_st = QGroupBox(self.translator.translate_text("2. État Actuel de la Licence Logicielle"))
         gs_form = QFormLayout(grp_st)
         gs_form.setSpacing(10)
 
-        self.lbl_status = QLabel("Vérification en cours...")
+        self.lbl_status = QLabel(self.translator.translate_text("Vérification en cours..."))
         self.lbl_status.setStyleSheet("font-size: 14px; font-weight: bold;")
         gs_form.addRow("Statut:", self.lbl_status)
 
@@ -95,16 +95,16 @@ class LicenseView(QWidget):
         gs_form.addRow("Date d'Expiration:", self.lbl_expires)
 
         self.lbl_remaining = QLabel("-")
-        gs_form.addRow("Durée restante:", self.lbl_remaining)
+        gs_form.addRow(self.translator.translate_text("Durée restante:"), self.lbl_remaining)
 
         c_layout.addWidget(grp_st)
 
         # 3. Activation Section
-        grp_act = QGroupBox("3. Activer une Nouvelle Clé de Licence")
+        grp_act = QGroupBox(self.translator.translate_text("3. Activer une Nouvelle Clé de Licence"))
         ga_l = QVBoxLayout(grp_act)
         ga_l.setSpacing(8)
 
-        ga_l.addWidget(QLabel("Collez le bloc cryptographique complet de votre clé de licence ci-dessous :"))
+        ga_l.addWidget(QLabel(self.translator.translate_text("Collez le bloc cryptographique complet de votre clé de licence ci-dessous :")))
 
         self.txt_license_key = QTextEdit()
         self.txt_license_key.setPlaceholderText("FRIGO-LIC-eyJjdXN0b21lcl9uYW1lIjoiLi4u...")
@@ -112,7 +112,7 @@ class LicenseView(QWidget):
         self.txt_license_key.setStyleSheet("font-family: monospace; font-size: 12px; color: #FFFFFF; background-color: #0B2947; border: 2px solid #45D6E2; border-radius: 7px; padding: 8px 10px;")
         ga_l.addWidget(self.txt_license_key)
 
-        btn_activate = QPushButton("Activer la Licence")
+        btn_activate = QPushButton(self.translator.translate_text("Activer la Licence"))
         btn_activate.setObjectName("btnSuccess")
         btn_activate.clicked.connect(self._activate_license)
         ga_l.addWidget(btn_activate)

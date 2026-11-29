@@ -50,12 +50,13 @@ class EntryShipmentDialog(QDialog):
         parent=None,
     ):
         super().__init__(parent)
+        self.translator = get_translator()
         self.customer_service = customer_service
         self.product_service = product_service
         self.chamber_service = chamber_service
         self.settings_service = settings_service
 
-        self.setWindowTitle("Nouveau Bon d'Entrée / وصل دخول جديد")
+        self.setWindowTitle(self.translator.translate_text("Nouveau Bon d'Entrée / وصل دخول جديد"))
         # Wide, readable layout for the seven-column entry grid.
         self.resize(1180, 720)
         self.setMinimumSize(1050, 650)
@@ -74,7 +75,7 @@ class EntryShipmentDialog(QDialog):
 
         # Customer Selector
         c_box = QVBoxLayout()
-        c_box.addWidget(QLabel("Client Déposant *:"))
+        c_box.addWidget(QLabel(self.translator.translate_text("Client Déposant *:")))
         self.cb_customer = QComboBox()
         for c in self.customer_service.get_all_customers():
             self.cb_customer.addItem(f"{c.name} ({c.phone or 'Sans tél'})", c.id)
@@ -83,7 +84,7 @@ class EntryShipmentDialog(QDialog):
 
         # Date
         d_box = QVBoxLayout()
-        d_box.addWidget(QLabel("Date d'Entrée:"))
+        d_box.addWidget(QLabel(self.translator.translate_text("Date d'Entrée:")))
         self.dt_entry = QDateEdit()
         self.dt_entry.setCalendarPopup(True)
         self.dt_entry.setDate(QDate.currentDate())
@@ -92,7 +93,7 @@ class EntryShipmentDialog(QDialog):
 
         # Driver & Vehicle
         v_box = QVBoxLayout()
-        v_box.addWidget(QLabel("Chauffeur / Véhicule:"))
+        v_box.addWidget(QLabel(self.translator.translate_text("Chauffeur / Véhicule:")))
         self.txt_vehicle = QLineEdit()
         self.txt_vehicle.setPlaceholderText("Nom chauffeur - Matricule")
         v_box.addWidget(self.txt_vehicle)
@@ -102,10 +103,10 @@ class EntryShipmentDialog(QDialog):
 
         # Items Table
         items_lbl_layout = QHBoxLayout()
-        items_lbl_layout.addWidget(QLabel("<b>Marchandises Déposées:</b>"))
+        items_lbl_layout.addWidget(QLabel(self.translator.translate_text("<b>Marchandises Déposées:</b>")))
         items_lbl_layout.addStretch()
 
-        btn_add_row = QPushButton("+ Ajouter Ligne Produit")
+        btn_add_row = QPushButton(self.translator.translate_text("+ Ajouter Ligne Produit"))
         btn_add_row.setObjectName("btnSecondary")
         btn_add_row.clicked.connect(self._add_item_row)
         items_lbl_layout.addWidget(btn_add_row)
@@ -145,18 +146,18 @@ class EntryShipmentDialog(QDialog):
 
         # Notes
         self.txt_notes = QLineEdit()
-        self.txt_notes.setPlaceholderText("Notes / Remarques sur le déchargement...")
+        self.txt_notes.setPlaceholderText(self.translator.translate_text("Notes / Remarques sur le déchargement..."))
         layout.addWidget(self.txt_notes)
 
         # Buttons
         b_layout = QHBoxLayout()
         b_layout.addStretch()
 
-        btn_cancel = QPushButton("Annuler")
+        btn_cancel = QPushButton(self.translator.translate_text("Annuler"))
         btn_cancel.setObjectName("btnSecondary")
         btn_cancel.clicked.connect(self.reject)
 
-        btn_save = QPushButton("Valider le Bon d'Entrée")
+        btn_save = QPushButton(self.translator.translate_text("Valider le Bon d'Entrée"))
         btn_save.setObjectName("btnSuccess")
         btn_save.clicked.connect(self._validate_and_submit)
 

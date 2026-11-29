@@ -58,7 +58,7 @@ class AddCustomCountryDialog(QDialog):
 
         self.txt_name_fr = QLineEdit()
         self.txt_name_fr.setPlaceholderText("ex: Mali")
-        form.addRow("Nom en Français *:", self.txt_name_fr)
+        form.addRow(self.translator.translate_text("Nom en Français *:"), self.txt_name_fr)
 
         self.txt_name_ar = QLineEdit()
         self.txt_name_ar.setPlaceholderText("ex: مالي")
@@ -74,32 +74,32 @@ class AddCustomCountryDialog(QDialog):
 
         self.txt_currency_sym_fr = QLineEdit()
         self.txt_currency_sym_fr.setPlaceholderText("ex: FCFA, $, QAR")
-        form.addRow("Symbole Monétaire (FR) *:", self.txt_currency_sym_fr)
+        form.addRow(self.translator.translate_text("Symbole Monétaire (FR) *:"), self.txt_currency_sym_fr)
 
         self.txt_currency_sym_ar = QLineEdit()
         self.txt_currency_sym_ar.setPlaceholderText("ex: ف.سيا, ر.ق")
-        form.addRow("Symbole Monétaire (AR):", self.txt_currency_sym_ar)
+        form.addRow(self.translator.translate_text("Symbole Monétaire (AR):"), self.txt_currency_sym_ar)
 
         self.sp_tax = QDoubleSpinBox()
         self.sp_tax.setRange(0.0, 100.0)
         self.sp_tax.setValue(0.0)
         self.sp_tax.setSuffix(" %")
-        form.addRow("Taux de TVA indicatif:", self.sp_tax)
+        form.addRow(self.translator.translate_text("Taux de TVA indicatif:"), self.sp_tax)
 
         self.txt_tax_name = QLineEdit()
         self.txt_tax_name.setText(self.translator.get("TVA"))
-        form.addRow("Intitulé Taxe:", self.txt_tax_name)
+        form.addRow(self.translator.translate_text("Intitulé Taxe:"), self.txt_tax_name)
 
         layout.addLayout(form)
 
         b_layout = QHBoxLayout()
         b_layout.addStretch()
 
-        btn_cancel = QPushButton("Annuler")
+        btn_cancel = QPushButton(self.translator.translate_text("Annuler"))
         btn_cancel.setObjectName("btnSecondary")
         btn_cancel.clicked.connect(self.reject)
 
-        btn_save = QPushButton("Enregistrer le Pays")
+        btn_save = QPushButton(self.translator.translate_text("Enregistrer le Pays"))
         btn_save.setObjectName("btnSuccess")
         btn_save.clicked.connect(self._validate)
 
@@ -151,6 +151,7 @@ class AddUserDialog(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.translator = get_translator()
         self.setWindowTitle("Nouvel Utilisateur / مستخدم جديد")
         self.setFixedSize(400, 360)
 
@@ -161,37 +162,37 @@ class AddUserDialog(QDialog):
         form.setSpacing(8)
 
         self.txt_username = QLineEdit()
-        self.txt_username.setPlaceholderText("Identifiant de connexion")
+        self.txt_username.setPlaceholderText(self.translator.translate_text("Identifiant de connexion"))
         form.addRow("Identifiant *:", self.txt_username)
 
         self.txt_password = QLineEdit()
         self.txt_password.setEchoMode(QLineEdit.Password)
-        self.txt_password.setPlaceholderText("Mot de passe")
-        form.addRow("Mot de Passe *:", self.txt_password)
+        self.txt_password.setPlaceholderText(self.translator.translate_text("Mot de passe"))
+        form.addRow(self.translator.translate_text("Mot de Passe *:"), self.txt_password)
 
         self.txt_fullname = QLineEdit()
-        self.txt_fullname.setPlaceholderText("Nom et prénom")
+        self.txt_fullname.setPlaceholderText(self.translator.translate_text("Nom et prénom"))
         form.addRow("Nom Complet *:", self.txt_fullname)
 
         self.txt_phone = QLineEdit()
         self.txt_phone.setPlaceholderText("0550 00 00 00")
-        form.addRow("Téléphone:", self.txt_phone)
+        form.addRow(self.translator.translate_text("Téléphone:"), self.txt_phone)
 
         self.cb_role = QComboBox()
         for r in UserRole:
             self.cb_role.addItem(r.value, r.value)
-        form.addRow("Rôle / Permissions:", self.cb_role)
+        form.addRow(self.translator.translate_text("Rôle / Permissions:"), self.cb_role)
 
         layout.addLayout(form)
 
         b_layout = QHBoxLayout()
         b_layout.addStretch()
 
-        btn_cancel = QPushButton("Annuler")
+        btn_cancel = QPushButton(self.translator.translate_text("Annuler"))
         btn_cancel.setObjectName("btnSecondary")
         btn_cancel.clicked.connect(self.reject)
 
-        btn_save = QPushButton("Créer Utilisateur")
+        btn_save = QPushButton(self.translator.translate_text("Créer Utilisateur"))
         btn_save.setObjectName("btnSuccess")
         btn_save.clicked.connect(self._validate)
 
@@ -223,6 +224,7 @@ class ChangePasswordDialog(QDialog):
 
     def __init__(self, username: str, parent=None):
         super().__init__(parent)
+        self.translator = get_translator()
         self.username = username
         self.setWindowTitle(f"Changer Mot de Passe - {username}")
         self.setFixedSize(380, 200)
@@ -235,12 +237,12 @@ class ChangePasswordDialog(QDialog):
 
         self.txt_new_pwd = QLineEdit()
         self.txt_new_pwd.setEchoMode(QLineEdit.Password)
-        self.txt_new_pwd.setPlaceholderText("Nouveau mot de passe (min 8 car.)")
-        form.addRow("Nouveau Mot de Passe:", self.txt_new_pwd)
+        self.txt_new_pwd.setPlaceholderText(self.translator.translate_text("Nouveau mot de passe (min 8 car.)"))
+        form.addRow(self.translator.translate_text("Nouveau Mot de Passe:"), self.txt_new_pwd)
 
         self.txt_conf_pwd = QLineEdit()
         self.txt_conf_pwd.setEchoMode(QLineEdit.Password)
-        self.txt_conf_pwd.setPlaceholderText("Confirmer le mot de passe")
+        self.txt_conf_pwd.setPlaceholderText(self.translator.translate_text("Confirmer le mot de passe"))
         form.addRow("Confirmation:", self.txt_conf_pwd)
 
         layout.addLayout(form)
@@ -248,11 +250,11 @@ class ChangePasswordDialog(QDialog):
         b_layout = QHBoxLayout()
         b_layout.addStretch()
 
-        btn_cancel = QPushButton("Annuler")
+        btn_cancel = QPushButton(self.translator.translate_text("Annuler"))
         btn_cancel.setObjectName("btnSecondary")
         btn_cancel.clicked.connect(self.reject)
 
-        btn_save = QPushButton("Modifier Mot de Passe")
+        btn_save = QPushButton(self.translator.translate_text("Modifier Mot de Passe"))
         btn_save.setObjectName("btnSuccess")
         btn_save.clicked.connect(self._validate)
 
@@ -324,7 +326,7 @@ class SettingsView(QWidget):
         t1_layout.setSpacing(14)
 
         # Group 1: Sélection du Pays
-        grp_country = QGroupBox("1. Pays d'Implantation & Configuration Régionale")
+        grp_country = QGroupBox(self.translator.translate_text("1. Pays d'Implantation & Configuration Régionale"))
         g_c_form = QFormLayout(grp_country)
         g_c_form.setSpacing(10)
 
@@ -347,7 +349,7 @@ class SettingsView(QWidget):
         t1_layout.addWidget(grp_country)
 
         # Group 2: Devise Monétaire
-        grp_currency = QGroupBox("2. Paramètres Monétaires & Symboles de Devise")
+        grp_currency = QGroupBox(self.translator.translate_text("2. Paramètres Monétaires & Symboles de Devise"))
         g_cur_form = QFormLayout(grp_currency)
         g_cur_form.setSpacing(10)
 
@@ -357,7 +359,7 @@ class SettingsView(QWidget):
 
         self.txt_currency_sym_fr = QLineEdit()
         self.txt_currency_sym_fr.setPlaceholderText("ex: DA, DH, FCFA, MRU, EGP, SAR")
-        g_cur_form.addRow("Symbole en Français (ex: 10 000 DA) *:", self.txt_currency_sym_fr)
+        g_cur_form.addRow(self.translator.translate_text("Symbole en Français (ex: 10 000 DA) *:"), self.txt_currency_sym_fr)
 
         self.txt_currency_sym_ar = QLineEdit()
         self.txt_currency_sym_ar.setPlaceholderText("ex: د.ج, د.م., ف.سيا, ج.م, ر.س")
@@ -370,37 +372,37 @@ class SettingsView(QWidget):
         t1_layout.addWidget(grp_currency)
 
         # Group 3: Formats & Langue
-        grp_formats = QGroupBox("3. Langue de l'Interface & Formats des Nombres et Dates")
+        grp_formats = QGroupBox(self.translator.translate_text("3. Langue de l'Interface & Formats des Nombres et Dates"))
         g_f_form = QFormLayout(grp_formats)
         g_f_form.setSpacing(10)
 
         self.cb_lang = QComboBox()
-        self.cb_lang.addItem("Français (FR)", "fr")
+        self.cb_lang.addItem(self.translator.translate_text("Français (FR)"), "fr")
         self.cb_lang.addItem("العربية (AR)", "ar")
         self.cb_lang.addItem("English (EN)", "en")
-        g_f_form.addRow("Langue Active du Système *:", self.cb_lang)
+        g_f_form.addRow(self.translator.translate_text("Langue Active du Système *:"), self.cb_lang)
 
         self.cb_date_format = QComboBox()
         self.cb_date_format.addItem("JJ/MM/AAAA (ex: 25/08/2026)", "DD/MM/YYYY")
         self.cb_date_format.addItem("AAAA-MM-JJ (ex: 2026-08-25)", "YYYY-MM-DD")
         self.cb_date_format.addItem("MM/JJ/AAAA (ex: 08/25/2026)", "MM/DD/YYYY")
-        g_f_form.addRow("Format d'Affichage des Dates:", self.cb_date_format)
+        g_f_form.addRow(self.translator.translate_text("Format d'Affichage des Dates:"), self.cb_date_format)
 
         self.cb_dec_sep = QComboBox()
         self.cb_dec_sep.addItem("Virgule ' , ' (ex: 1 250,50)", ",")
         self.cb_dec_sep.addItem("Point ' . ' (ex: 1,250.50)", ".")
-        g_f_form.addRow("Séparateur Décimal:", self.cb_dec_sep)
+        g_f_form.addRow(self.translator.translate_text("Séparateur Décimal:"), self.cb_dec_sep)
 
         self.cb_th_sep = QComboBox()
         self.cb_th_sep.addItem("Espace ' ' (ex: 1 250)", " ")
         self.cb_th_sep.addItem("Virgule ' , ' (ex: 1,250)", ",")
         self.cb_th_sep.addItem("Point ' . ' (ex: 1.250)", ".")
         self.cb_th_sep.addItem("Aucun (ex: 1250)", "")
-        g_f_form.addRow("Séparateur des Milliers:", self.cb_th_sep)
+        g_f_form.addRow(self.translator.translate_text("Séparateur des Milliers:"), self.cb_th_sep)
 
         self.txt_invoice_prefix = QLineEdit()
         self.txt_invoice_prefix.setPlaceholderText("ex: FACT-DZ-{YEAR}- ou FGP-{YEAR}-")
-        g_f_form.addRow("Modèle de Numérotation Factures:", self.txt_invoice_prefix)
+        g_f_form.addRow(self.translator.translate_text("Modèle de Numérotation Factures:"), self.txt_invoice_prefix)
 
         t1_layout.addWidget(grp_formats)
         t1_layout.addStretch()
@@ -409,7 +411,7 @@ class SettingsView(QWidget):
         tab_region_l = QVBoxLayout(tab_region)
         tab_region_l.setContentsMargins(0, 0, 0, 0)
         tab_region_l.addWidget(t1_scroll)
-        self.tabs.addTab(tab_region, "🌍 Pays & Devises")
+        self.tabs.addTab(tab_region, self.translator.translate_text("🌍 Pays & Devises"))
 
         # =========================================================================
         # TAB 2: FISCALITÉ & TVA
@@ -432,30 +434,30 @@ class SettingsView(QWidget):
         tal_l.addWidget(lbl_alert_title)
 
         self.lbl_tax_warning_desc = QLabel(
-            "Les taux de TVA et taxes ci-dessous sont renseignés à titre purement indicatif. "
+            self.translator.translate_text("Les taux de TVA et taxes ci-dessous sont renseignés à titre purement indicatif. "
             "Selon la législation fiscale de votre pays, votre régime (réel, agricole, exonération d'entrepôt frigorifique) "
-            "et la loi de finances en vigueur, vous devez obligatoirement vérifier et ajuster ce taux avec votre comptable agréé."
+            "et la loi de finances en vigueur, vous devez obligatoirement vérifier et ajuster ce taux avec votre comptable agréé.")
         )
         self.lbl_tax_warning_desc.setWordWrap(True)
         self.lbl_tax_warning_desc.setStyleSheet("color: #78350F; font-size: 11px; line-height: 1.4;")
         tal_l.addWidget(self.lbl_tax_warning_desc)
         t2_layout.addWidget(tax_alert_box)
 
-        grp_tax_params = QGroupBox("Configuration de la Taxe / TVA")
+        grp_tax_params = QGroupBox(self.translator.translate_text("Configuration de la Taxe / TVA"))
         gt_form = QFormLayout(grp_tax_params)
         gt_form.setSpacing(10)
 
         self.txt_tax_name = QLineEdit()
         self.txt_tax_name.setText(self.translator.get("TVA"))
-        gt_form.addRow("Intitulé de la Taxe (ex: TVA, VAT, ضريبة القيمة المضافة) *:", self.txt_tax_name)
+        gt_form.addRow(self.translator.translate_text("Intitulé de la Taxe (ex: TVA, VAT, ضريبة القيمة المضافة) *:"), self.txt_tax_name)
 
         self.sp_def_tax = QDoubleSpinBox()
         self.sp_def_tax.setRange(0.0, 100.0)
         self.sp_def_tax.setDecimals(2)
         self.sp_def_tax.setSuffix(" %")
-        gt_form.addRow("Taux de TVA / Taxe Applicable *:", self.sp_def_tax)
+        gt_form.addRow(self.translator.translate_text("Taux de TVA / Taxe Applicable *:"), self.sp_def_tax)
 
-        self.chk_tax_verified = QCheckBox("Ce taux a été vérifié et validé conformément aux lois fiscales locales")
+        self.chk_tax_verified = QCheckBox(self.translator.translate_text("Ce taux a été vérifié et validé conformément aux lois fiscales locales"))
         self.chk_tax_verified.setStyleSheet("font-weight: bold; color: #1E3A8A;")
         gt_form.addRow("", self.chk_tax_verified)
 
@@ -463,11 +465,11 @@ class SettingsView(QWidget):
         self.sp_def_freinte.setRange(0.0, 50.0)
         self.sp_def_freinte.setDecimals(2)
         self.sp_def_freinte.setSuffix(" %")
-        gt_form.addRow("Taux de Freinte par Défaut (Perte de Poids):", self.sp_def_freinte)
+        gt_form.addRow(self.translator.translate_text("Taux de Freinte par Défaut (Perte de Poids):"), self.sp_def_freinte)
 
         t2_layout.addWidget(grp_tax_params)
         t2_layout.addStretch()
-        self.tabs.addTab(tab_tax, "📊 Fiscalité & TVA")
+        self.tabs.addTab(tab_tax, self.translator.translate_text("📊 Fiscalité & TVA"))
 
         # =========================================================================
         # TAB 3: PROFIL ENTREPRISE & MENTIONS LÉGALES DYNAMIQUES
@@ -482,7 +484,7 @@ class SettingsView(QWidget):
         t3_layout.setSpacing(14)
 
         # General Company Info
-        grp_comp_base = QGroupBox("Coordonnées Générales de l'Entreprise")
+        grp_comp_base = QGroupBox(self.translator.translate_text("Coordonnées Générales de l'Entreprise"))
         gcb_form = QFormLayout(grp_comp_base)
         gcb_form.setSpacing(10)
 
@@ -490,10 +492,10 @@ class SettingsView(QWidget):
         gcb_form.addRow("Raison Sociale / Nom Entreprise *:", self.txt_company_name)
 
         self.txt_company_address = QLineEdit()
-        gcb_form.addRow("Adresse des Entrepôts / Siège:", self.txt_company_address)
+        gcb_form.addRow(self.translator.translate_text("Adresse des Entrepôts / Siège:"), self.txt_company_address)
 
         self.txt_company_phone = QLineEdit()
-        gcb_form.addRow("Téléphone:", self.txt_company_phone)
+        gcb_form.addRow(self.translator.translate_text("Téléphone:"), self.txt_company_phone)
 
         self.txt_company_email = QLineEdit()
         gcb_form.addRow("Email:", self.txt_company_email)
@@ -501,7 +503,7 @@ class SettingsView(QWidget):
         t3_layout.addWidget(grp_comp_base)
 
         # Dynamic Country Legal Fields
-        self.grp_legal_dynamic = QGroupBox("Identifiants Légaux & Fiscaux Officiels (Documents & Factures)")
+        self.grp_legal_dynamic = QGroupBox(self.translator.translate_text("Identifiants Légaux & Fiscaux Officiels (Documents & Factures)"))
         self.layout_legal_dynamic = QFormLayout(self.grp_legal_dynamic)
         self.layout_legal_dynamic.setSpacing(10)
         t3_layout.addWidget(self.grp_legal_dynamic)
@@ -512,7 +514,7 @@ class SettingsView(QWidget):
         tab_company_l = QVBoxLayout(tab_company)
         tab_company_l.setContentsMargins(0, 0, 0, 0)
         tab_company_l.addWidget(t3_scroll)
-        self.tabs.addTab(tab_company, "🏢 Profil & Mentions Légales")
+        self.tabs.addTab(tab_company, self.translator.translate_text("🏢 Profil & Mentions Légales"))
 
         # =========================================================================
         # TAB 4: COMPTES UTILISATEURS & DROITS
@@ -523,7 +525,7 @@ class SettingsView(QWidget):
         t4_layout.setSpacing(12)
 
         u_head = QHBoxLayout()
-        u_head.addWidget(QLabel("<b>Comptes Utilisateurs & Droits d'Accès:</b>"))
+        u_head.addWidget(QLabel(self.translator.translate_text("<b>Comptes Utilisateurs & Droits d'Accès:</b>")))
         u_head.addStretch()
 
         btn_add_user = QPushButton("+ Nouvel Utilisateur")
@@ -547,7 +549,7 @@ class SettingsView(QWidget):
         self.tbl_users.setEditTriggers(QTableWidget.NoEditTriggers)
         t4_layout.addWidget(self.tbl_users)
 
-        self.tabs.addTab(tab_users, "👥 Utilisateurs & Sécurité")
+        self.tabs.addTab(tab_users, self.translator.translate_text("👥 Utilisateurs & Sécurité"))
 
         layout.addWidget(self.tabs)
 
@@ -785,11 +787,11 @@ class SettingsView(QWidget):
             act_l.setContentsMargins(4, 2, 4, 2)
             act_l.setSpacing(4)
 
-            btn_pwd = QPushButton("Mot de passe")
+            btn_pwd = QPushButton(self.translator.translate_text("Mot de passe"))
             btn_pwd.setObjectName("btnSecondary")
             btn_pwd.clicked.connect(lambda _, uname=u.username: self._open_change_pwd_dialog(uname))
 
-            btn_del = QPushButton("Désactiver")
+            btn_del = QPushButton(self.translator.translate_text("Désactiver"))
             btn_del.setObjectName("btnDanger")
             btn_del.clicked.connect(lambda _, u_id=u.id: self._deactivate_user(u_id))
 

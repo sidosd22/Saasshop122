@@ -46,11 +46,12 @@ class PaymentDialog(QDialog):
         parent=None,
     ):
         super().__init__(parent)
+        self.translator = get_translator()
         self.customer_service = customer_service
         self.invoice_service = invoice_service
         self.settings_service = SettingsService(self.invoice_service.db)
 
-        self.setWindowTitle("Encaissement Règlement / تسجيل دفعة جديدة")
+        self.setWindowTitle(self.translator.translate_text("Encaissement Règlement / تسجيل دفعة جديدة"))
         self.setFixedSize(440, 420)
 
         layout = QVBoxLayout(self)
@@ -68,8 +69,8 @@ class PaymentDialog(QDialog):
 
         # Invoice Link
         self.cb_invoice = QComboBox()
-        self.cb_invoice.addItem("Non lié / Acompte libre", None)
-        form.addRow("Facture à Imputer:", self.cb_invoice)
+        self.cb_invoice.addItem(self.translator.translate_text("Non lié / Acompte libre"), None)
+        form.addRow(self.translator.translate_text("Facture à Imputer:"), self.cb_invoice)
 
         # Amount
         self.sp_amount = QDoubleSpinBox()
@@ -77,31 +78,31 @@ class PaymentDialog(QDialog):
         self.sp_amount.setDecimals(2)
         self.sp_amount.setSuffix(f" {self.settings_service.get_currency_code()} ({self.settings_service.get_currency_symbol()})")
         self.sp_amount.setValue(10000.0)
-        form.addRow("Montant Encaissé *:", self.sp_amount)
+        form.addRow(self.translator.translate_text("Montant Encaissé *:"), self.sp_amount)
 
         # Date
         self.dt_payment = QDateEdit()
         self.dt_payment.setCalendarPopup(True)
         self.dt_payment.setDate(QDate.currentDate())
-        form.addRow("Date de Règlement:", self.dt_payment)
+        form.addRow(self.translator.translate_text("Date de Règlement:"), self.dt_payment)
 
         # Method
         self.cb_method = QComboBox()
         for m in PaymentMethod:
             self.cb_method.addItem(m.value, m.value)
-        form.addRow("Mode de Règlement:", self.cb_method)
+        form.addRow(self.translator.translate_text("Mode de Règlement:"), self.cb_method)
 
         # Reference & Bank
         self.txt_ref = QLineEdit()
-        self.txt_ref.setPlaceholderText("N° Chèque / Virement / Bordereau")
-        form.addRow("N° Pièce / Référence:", self.txt_ref)
+        self.txt_ref.setPlaceholderText(self.translator.translate_text("N° Chèque / Virement / Bordereau"))
+        form.addRow(self.translator.translate_text("N° Pièce / Référence:"), self.txt_ref)
 
         self.txt_bank = QLineEdit()
         self.txt_bank.setPlaceholderText("ex: BNA, CPA, BEA, CCP...")
         form.addRow("Banque Émettrice:", self.txt_bank)
 
         self.txt_notes = QLineEdit()
-        self.txt_notes.setPlaceholderText("Remarques éventuelles...")
+        self.txt_notes.setPlaceholderText(self.translator.translate_text("Remarques éventuelles..."))
         form.addRow("Notes:", self.txt_notes)
 
         layout.addLayout(form)
@@ -110,11 +111,11 @@ class PaymentDialog(QDialog):
         b_layout = QHBoxLayout()
         b_layout.addStretch()
 
-        btn_cancel = QPushButton("Annuler")
+        btn_cancel = QPushButton(self.translator.translate_text("Annuler"))
         btn_cancel.setObjectName("btnSecondary")
         btn_cancel.clicked.connect(self.reject)
 
-        btn_save = QPushButton("Enregistrer Règlement")
+        btn_save = QPushButton(self.translator.translate_text("Enregistrer Règlement"))
         btn_save.setObjectName("btnSuccess")
         btn_save.clicked.connect(self._validate_and_submit)
 
@@ -127,7 +128,7 @@ class PaymentDialog(QDialog):
     def _on_customer_changed(self):
         c_id = self.cb_customer.currentData()
         self.cb_invoice.clear()
-        self.cb_invoice.addItem("Non lié / Acompte libre", None)
+        self.cb_invoice.addItem(self.translator.translate_text("Non lié / Acompte libre"), None)
         if c_id:
             invoices = [
                 i for i in self.invoice_service.get_all_invoices()
@@ -243,7 +244,7 @@ class PaymentsView(QWidget):
             inv_str = p.invoice.invoice_number if p.invoice else "Acompte libre"
             self.table.setItem(row, 6, QTableWidgetItem(inv_str))
 
-            btn_pdf = QPushButton("Reçu PDF")
+            btn_pdf = QPushButton(self.translator.translate_text("Reçu PDF"))
             btn_pdf.setObjectName("btnSecondary")
             btn_pdf.clicked.connect(lambda _, p_id=p.id: self._print_receipt_pdf(p_id))
             self.table.setCellWidget(row, 7, btn_pdf)

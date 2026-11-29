@@ -181,11 +181,11 @@ class SalaryPaymentDialog(QDialog):
         b_layout = QHBoxLayout()
         b_layout.addStretch()
 
-        btn_cancel = QPushButton("Annuler")
+        btn_cancel = QPushButton(self.translator.translate_text("Annuler"))
         btn_cancel.setObjectName("btnSecondary")
         btn_cancel.clicked.connect(self.reject)
 
-        btn_save = QPushButton("Valider le Versement")
+        btn_save = QPushButton(self.translator.translate_text("Valider le Versement"))
         btn_save.setObjectName("btnSuccess")
         btn_save.clicked.connect(self.accept)
 

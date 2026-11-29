@@ -222,11 +222,11 @@ class ChambersView(QWidget):
             act_l.setContentsMargins(4, 2, 4, 2)
             act_l.setSpacing(4)
 
-            btn_edit = QPushButton("Modifier")
+            btn_edit = QPushButton(self.translator.translate_text("Modifier"))
             btn_edit.setObjectName("btnSecondary")
             btn_edit.clicked.connect(lambda _, c_id=ch["id"]: self._open_edit_dialog(c_id))
 
-            btn_del = QPushButton("Supprimer")
+            btn_del = QPushButton(self.translator.translate_text("Supprimer"))
             btn_del.setObjectName("btnDanger")
             btn_del.clicked.connect(lambda _, c_id=ch["id"]: self._delete_chamber(c_id))
 

@@ -20,10 +20,13 @@ Correctness
 - Temperature readings cannot be post-dated or backdated, must be finite (and humidity 0-100), and are attributed to the authenticated operator.
 - Employees with payroll history cannot be deleted (deactivate instead); chambers with temperature (HACCP) history cannot be deleted; customers with payments or shipments cannot be deleted.
 - Message boxes are localized: 26 previously French-only dialog texts now have Arabic and English copy.
+- Payroll: outstanding employee advances are recovered from the next salary payment. Only the net cash amount is booked as a salary expense, so advance plus net salary equals the amount due.
+- Interface: visible French copy in the sidebar, home, settings tabs, dialogs and table headers is now translated for Arabic and English (dialog classes previously without a translator now have one).
+- Brand: new vector logo and mark, with a dark-background wordmark for dark surfaces.
 - Application source is valid on Python 3.11 (the declared minimum); two f-strings that used nested double quotes were rewritten.
 
 Tests
-- 44 automated tests (25 previous + 19 added in `tests/test_attack_hardening.py`), all passing.
+- 46 automated tests (25 previous + 21 added in `tests/test_attack_hardening.py`), all passing.
 - Offscreen Qt smoke tests: main window builds in French, Arabic and English; first-run owner setup completes end to end.
 
 Known limits

@@ -43,7 +43,7 @@ class BackupView(QWidget):
             subtitle="Sauvegardes sécurisées de la base de données, vérification d'intégrité SHA-256 et restauration",
             buttons=[
                 ("Restaurer depuis Fichier...", "danger", self._restore_custom_backup),
-                ("+ Créer une Sauvegarde Maintenant", "success", self._create_backup_now),
+                (self.translator.translate_text("+ Créer une Sauvegarde Maintenant"), "success", self._create_backup_now),
             ],
         )
         layout.addWidget(self.header)
@@ -54,7 +54,7 @@ class BackupView(QWidget):
         c_layout.setContentsMargins(20, 16, 20, 16)
         c_layout.setSpacing(12)
 
-        lbl_tbl = QLabel("<b>Historique des Sauvegardes Locales Disponibles:</b>")
+        lbl_tbl = QLabel(self.translator.translate_text("<b>Historique des Sauvegardes Locales Disponibles:</b>"))
         c_layout.addWidget(lbl_tbl)
 
         self.table = QTableWidget()

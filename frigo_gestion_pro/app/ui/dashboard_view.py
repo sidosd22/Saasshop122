@@ -105,7 +105,7 @@ class DashboardView(QWidget):
         self.chambers_layout = QVBoxLayout(self.chambers_frame)
         self.chambers_layout.setSpacing(12)
 
-        lbl_chamb_title = QLabel("Taux d'Occupation des Chambres Froides / حالة إشغال الغرف")
+        lbl_chamb_title = QLabel(self.translator.translate_text("Taux d'Occupation des Chambres Froides / حالة إشغال الغرف"))
         lbl_chamb_title.setStyleSheet("font-size: 14px; font-weight: bold; color: #0F172A;")
         self.chambers_layout.addWidget(lbl_chamb_title)
 
@@ -120,7 +120,7 @@ class DashboardView(QWidget):
         table_layout = QVBoxLayout(self.table_frame)
         table_layout.setSpacing(10)
 
-        lbl_tbl_title = QLabel("Lots Récemment Stockés / الحصص المخزنة مؤخراً")
+        lbl_tbl_title = QLabel(self.translator.translate_text("Lots Récemment Stockés / الحصص المخزنة مؤخراً"))
         lbl_tbl_title.setStyleSheet("font-size: 14px; font-weight: bold; color: #0F172A;")
         table_layout.addWidget(lbl_tbl_title)
 

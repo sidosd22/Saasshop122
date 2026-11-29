@@ -130,18 +130,18 @@ class InvoiceDialog(QDialog):
 
         # Notes
         self.txt_notes = QLineEdit()
-        self.txt_notes.setPlaceholderText("Notes / Modalités de règlement...")
+        self.txt_notes.setPlaceholderText(self.translator.translate_text("Notes / Modalités de règlement..."))
         layout.addWidget(self.txt_notes)
 
         # Buttons
         b_layout = QHBoxLayout()
         b_layout.addStretch()
 
-        btn_cancel = QPushButton("Annuler")
+        btn_cancel = QPushButton(self.translator.translate_text("Annuler"))
         btn_cancel.setObjectName("btnSecondary")
         btn_cancel.clicked.connect(self.reject)
 
-        btn_save = QPushButton("Émettre la Facture")
+        btn_save = QPushButton(self.translator.translate_text("Émettre la Facture"))
         btn_save.setObjectName("btnSuccess")
         btn_save.clicked.connect(self._validate_and_submit)
 

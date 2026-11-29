@@ -176,39 +176,55 @@ class EmployeeService:
                 category = "SALAIRES"
                 desc = f"Avance sur salaire - {employee.first_name} {employee.last_name} ({notes or ''})".strip()
             else:
+                # Outstanding advances are recovered from the salary before cash
+                # leaves the till. The advance was already booked as a cost when
+                # it was given, so only the net amount is booked here; the total
+                # salary cost therefore equals the amount due, never more.
+                current_debt = Decimal(str(employee.worker_debt or Decimal("0.00")))
+                recovered = min(current_debt, amt).quantize(Decimal("0.01"))
+                employee.worker_debt = (current_debt - recovered).quantize(Decimal("0.01"))
+                net_cash = (amt - recovered).quantize(Decimal("0.01"))
                 category = "SALAIRES"
                 desc = f"Paiement salaire - {employee.first_name} {employee.last_name} ({notes or ''})".strip()
+                if recovered > 0:
+                    desc += f" [avance recouvrée: {recovered}]"
+                amt = net_cash
+            recovered_amount = recovered if not is_advance else Decimal("0.00")
 
             from frigo_gestion_pro.app.business.sequence import SequenceGenerator
-            exp_num = SequenceGenerator.generate_expense_number(session)
+            exp_num = None
+            if amt > 0:
+                exp_num = SequenceGenerator.generate_expense_number(session)
 
-            expense = Expense(
-                expense_number=exp_num,
-                category=category,
-                amount=amt,
-                expense_date=p_date,
-                description=desc,
-                recipient=f"{employee.first_name} {employee.last_name}",
-                payment_method=payment_method.upper(),
-                created_by_user_id=None,
-            )
-            session.add(expense)
+            if exp_num is not None:
+                expense = Expense(
+                    expense_number=exp_num,
+                    category=category,
+                    amount=amt,
+                    expense_date=p_date,
+                    description=desc,
+                    recipient=f"{employee.first_name} {employee.last_name}",
+                    payment_method=payment_method.upper(),
+                    created_by_user_id=None,
+                )
+                session.add(expense)
 
             # Keep a dedicated payroll record for employee-level reporting.
             # The corresponding SALAIRES expense remains the single accounting cost;
             # report aggregation must exclude that category when adding this record.
-            salary_payment = SalaryPayment(
-                payment_number=exp_num,
-                employee_id=employee.id,
-                amount=amt,
-                payment_date=p_date,
-                payment_method=payment_method.upper(),
-                is_advance=is_advance,
-                period_label=p_date.strftime("%m/%Y"),
-                notes=notes.strip() if notes else None,
-                created_by=None,
-            )
-            session.add(salary_payment)
+            if exp_num is not None:
+                salary_payment = SalaryPayment(
+                    payment_number=exp_num,
+                    employee_id=employee.id,
+                    amount=amt,
+                    payment_date=p_date,
+                    payment_method=payment_method.upper(),
+                    is_advance=is_advance,
+                    period_label=p_date.strftime("%m/%Y"),
+                    notes=notes.strip() if notes else None,
+                    created_by=None,
+                )
+                session.add(salary_payment)
 
             currency_code = self.settings_repo.get_value(session, "currency_code", "DZD") or "DZD"
             audit = AuditLog(
@@ -231,6 +247,7 @@ class EmployeeService:
                 "payment_frequency": employee.payment_frequency,
                 "base_salary": float(employee.base_salary),
                 "expense_number": exp_num,
+                "advance_recovered": float(recovered_amount),
             }
             return result
 

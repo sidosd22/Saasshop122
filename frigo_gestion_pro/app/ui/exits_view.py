@@ -72,7 +72,7 @@ class ExitShipmentDialog(QDialog):
 
         # Customer Selector
         c_box = QVBoxLayout()
-        c_box.addWidget(QLabel("Client Déposant *:"))
+        c_box.addWidget(QLabel(self.translator.translate_text("Client Déposant *:")))
         self.cb_customer = QComboBox()
         self.cb_customer.currentIndexChanged.connect(self._on_customer_changed)
         for c in self.customer_service.get_all_customers():
@@ -82,7 +82,7 @@ class ExitShipmentDialog(QDialog):
 
         # Exit Date
         d_box = QVBoxLayout()
-        d_box.addWidget(QLabel("Date de Sortie:"))
+        d_box.addWidget(QLabel(self.translator.translate_text("Date de Sortie:")))
         self.dt_exit = QDateEdit()
         self.dt_exit.setCalendarPopup(True)
         self.dt_exit.setDate(QDate.currentDate())
@@ -92,7 +92,7 @@ class ExitShipmentDialog(QDialog):
 
         # Driver & Vehicle
         v_box = QVBoxLayout()
-        v_box.addWidget(QLabel("Chauffeur / Véhicule:"))
+        v_box.addWidget(QLabel(self.translator.translate_text("Chauffeur / Véhicule:")))
         self.txt_vehicle = QLineEdit()
         self.txt_vehicle.setPlaceholderText("Nom chauffeur - Matricule")
         v_box.addWidget(self.txt_vehicle)
@@ -101,7 +101,7 @@ class ExitShipmentDialog(QDialog):
         layout.addWidget(info_frame)
 
         # Active Batches Selection
-        layout.addWidget(QLabel("<b>Lots en Stock à Décharger (Cochez les lots à sortir):</b>"))
+        layout.addWidget(QLabel(self.translator.translate_text("<b>Lots en Stock à Décharger (Cochez les lots à sortir):</b>")))
 
         self.tbl_batches = QTableWidget()
         self.tbl_batches.setColumnCount(10)
@@ -156,11 +156,11 @@ class ExitShipmentDialog(QDialog):
         b_layout = QHBoxLayout()
         b_layout.addStretch()
 
-        btn_cancel = QPushButton("Annuler")
+        btn_cancel = QPushButton(self.translator.translate_text("Annuler"))
         btn_cancel.setObjectName("btnSecondary")
         btn_cancel.clicked.connect(self.reject)
 
-        btn_save = QPushButton("Valider le Bon de Sortie")
+        btn_save = QPushButton(self.translator.translate_text("Valider le Bon de Sortie"))
         btn_save.setObjectName("btnSuccess")
         btn_save.clicked.connect(self._validate_and_submit)
 
@@ -400,7 +400,7 @@ class ExitsView(QWidget):
             btn_pdf.setObjectName("btnSecondary")
             btn_pdf.clicked.connect(lambda _, sn=s.shipment_number: self._print_pdf(sn))
 
-            btn_inv = QPushButton("Générer Facture")
+            btn_inv = QPushButton(self.translator.translate_text("Générer Facture"))
             btn_inv.setObjectName("btnSuccess")
             btn_inv.clicked.connect(lambda _, s_id=s.id: self._create_invoice_for_shipment(s_id))
 

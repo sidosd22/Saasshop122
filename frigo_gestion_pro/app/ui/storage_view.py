@@ -79,7 +79,7 @@ class StorageView(QWidget):
         filter_layout.addWidget(self.txt_search)
 
         self.cb_chamber_filter = QComboBox()
-        self.cb_chamber_filter.addItem("Toutes les Chambres", None)
+        self.cb_chamber_filter.addItem(self.translator.translate_text("Toutes les Chambres"), None)
         self.cb_chamber_filter.currentIndexChanged.connect(self._apply_filters)
         filter_layout.addWidget(self.cb_chamber_filter)
 
@@ -109,7 +109,7 @@ class StorageView(QWidget):
         # Reload chamber filter items
         self.cb_chamber_filter.blockSignals(True)
         self.cb_chamber_filter.clear()
-        self.cb_chamber_filter.addItem("Toutes les Chambres", None)
+        self.cb_chamber_filter.addItem(self.translator.translate_text("Toutes les Chambres"), None)
         for ch in self.chamber_service.get_all_chambers():
             self.cb_chamber_filter.addItem(f"{ch.code} - {ch.name}", ch.id)
         self.cb_chamber_filter.blockSignals(False)

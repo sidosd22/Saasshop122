@@ -32,8 +32,9 @@ class TemperatureRecordDialog(QDialog):
 
     def __init__(self, chamber_service: ChamberService, parent=None):
         super().__init__(parent)
+        self.translator = get_translator()
         self.chamber_service = chamber_service
-        self.setWindowTitle("Relevé de Température / تسجيل درجة الحرارة")
+        self.setWindowTitle(self.translator.translate_text("Relevé de Température / تسجيل درجة الحرارة"))
         self.setFixedSize(380, 280)
 
         layout = QVBoxLayout(self)
@@ -52,17 +53,17 @@ class TemperatureRecordDialog(QDialog):
         self.sp_temp.setDecimals(1)
         self.sp_temp.setSuffix(" °C")
         self.sp_temp.setValue(2.0)
-        form.addRow("Température Mesurée *:", self.sp_temp)
+        form.addRow(self.translator.translate_text("Température Mesurée *:"), self.sp_temp)
 
         self.sp_hum = QDoubleSpinBox()
         self.sp_hum.setRange(0.0, 100.0)
         self.sp_hum.setDecimals(1)
         self.sp_hum.setSuffix(" %")
         self.sp_hum.setValue(85.0)
-        form.addRow("Hygrométrie (%):", self.sp_hum)
+        form.addRow(self.translator.translate_text("Hygrométrie (%):"), self.sp_hum)
 
         self.txt_notes = QLineEdit()
-        self.txt_notes.setPlaceholderText("Remarques éventuelles...")
+        self.txt_notes.setPlaceholderText(self.translator.translate_text("Remarques éventuelles..."))
         form.addRow("Notes:", self.txt_notes)
 
         layout.addLayout(form)
@@ -70,11 +71,11 @@ class TemperatureRecordDialog(QDialog):
         b_layout = QHBoxLayout()
         b_layout.addStretch()
 
-        btn_cancel = QPushButton("Annuler")
+        btn_cancel = QPushButton(self.translator.translate_text("Annuler"))
         btn_cancel.setObjectName("btnSecondary")
         btn_cancel.clicked.connect(self.reject)
 
-        btn_save = QPushButton("Enregistrer Relevé")
+        btn_save = QPushButton(self.translator.translate_text("Enregistrer Relevé"))
         btn_save.setObjectName("btnSuccess")
         btn_save.clicked.connect(self.accept)
 

@@ -425,3 +425,52 @@ def test_message_box_copy_is_translated_for_arabic_and_english():
         assert translator.translate_text("Sécurité") == "Security"
     finally:
         translator.set_language("fr")
+
+
+def test_salary_recovers_outstanding_advance_and_books_only_net_cash(tmp_path):
+    from decimal import Decimal as D
+    from frigo_gestion_pro.app.models.expense import Expense
+    from frigo_gestion_pro.app.services.employee_service import EmployeeService
+
+    db = DatabaseManager(f"sqlite:///{tmp_path / 'advance.db'}")
+    db.create_all_tables()
+    _owner_ctx()
+    try:
+        service = EmployeeService(db)
+        emp = service.create_employee("Sara", "Haddad", "Technicienne", base_salary=50000)
+        service.record_salary_or_advance(emp.id, 20000, is_advance=True)
+
+        # Salary of 50 000 with a 20 000 advance outstanding: 30 000 is paid in cash.
+        result = service.record_salary_or_advance(emp.id, 50000)
+        assert result["advance_recovered"] == 20000.0
+        assert result["remaining_debt"] == 0.0
+        assert result["amount"] == 30000.0
+
+        # Advance + net salary = the full salary cost, never more.
+        with db.session_scope() as session:
+            salary_costs = [
+                e.amount for e in session.query(Expense).filter(Expense.category == "SALAIRES").all()
+            ]
+        assert sum(salary_costs, D("0")) == D("50000.00")
+    finally:
+        auth_session.clear_current_user()
+        db.close()
+
+
+def test_salary_smaller_than_debt_only_reduces_debt(tmp_path):
+    from frigo_gestion_pro.app.services.employee_service import EmployeeService
+
+    db = DatabaseManager(f"sqlite:///{tmp_path / 'advance2.db'}")
+    db.create_all_tables()
+    _owner_ctx()
+    try:
+        service = EmployeeService(db)
+        emp = service.create_employee("Yacine", "Mansouri", "Chauffeur", base_salary=40000)
+        service.record_salary_or_advance(emp.id, 20000, is_advance=True)
+        result = service.record_salary_or_advance(emp.id, 10000)
+        assert result["expense_number"] is None
+        assert result["amount"] == 0.0
+        assert result["remaining_debt"] == 10000.0
+    finally:
+        auth_session.clear_current_user()
+        db.close()

@@ -67,7 +67,7 @@ class CustomerDialog(QDialog):
         form.addRow(self.translator.translate_text("NIF / RC:"), self.txt_nif)
 
         self.txt_address = QLineEdit()
-        self.txt_address.setPlaceholderText("Adresse géographique")
+        self.txt_address.setPlaceholderText(self.translator.translate_text("Adresse géographique"))
         form.addRow(self.translator.translate_text("Adresse:"), self.txt_address)
 
         self.txt_email = QLineEdit()
@@ -75,7 +75,7 @@ class CustomerDialog(QDialog):
         form.addRow(self.translator.translate_text("Email:"), self.txt_email)
 
         self.txt_notes = QLineEdit()
-        self.txt_notes.setPlaceholderText("Remarques éventuelles")
+        self.txt_notes.setPlaceholderText(self.translator.translate_text("Remarques éventuelles"))
         form.addRow(self.translator.translate_text("Notes:"), self.txt_notes)
 
         layout.addLayout(form)
@@ -91,11 +91,11 @@ class CustomerDialog(QDialog):
 
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        btn_cancel = QPushButton("Annuler")
+        btn_cancel = QPushButton(self.translator.translate_text("Annuler"))
         btn_cancel.setObjectName("btnSecondary")
         btn_cancel.clicked.connect(self.reject)
 
-        btn_save = QPushButton("Enregistrer")
+        btn_save = QPushButton(self.translator.translate_text("Enregistrer"))
         btn_save.setObjectName("btnSuccess")
         btn_save.clicked.connect(self._validate_and_accept)
 
@@ -170,11 +170,11 @@ class CustomersView(QWidget):
         # Search Bar
         s_layout = QHBoxLayout()
         self.txt_search = QLineEdit()
-        self.txt_search.setPlaceholderText("Rechercher par nom, téléphone, entreprise, NIF...")
+        self.txt_search.setPlaceholderText(self.translator.translate_text("Rechercher par nom, téléphone, entreprise, NIF..."))
         self.txt_search.textChanged.connect(self._handle_search)
         s_layout.addWidget(self.txt_search)
 
-        btn_refresh = QPushButton("Rafraîchir")
+        btn_refresh = QPushButton(self.translator.translate_text("Rafraîchir"))
         btn_refresh.setObjectName("btnSecondary")
         btn_refresh.clicked.connect(self.refresh_data)
         s_layout.addWidget(btn_refresh)
@@ -239,18 +239,18 @@ class CustomersView(QWidget):
             act_layout.setContentsMargins(4, 2, 4, 2)
             act_layout.setSpacing(4)
 
-            btn_pay = QPushButton("Régler")
+            btn_pay = QPushButton(self.translator.translate_text("Régler"))
             btn_pay.setObjectName("btnSuccess")
-            btn_pay.setToolTip("Enregistrer le paiement du solde client")
+            btn_pay.setToolTip(self.translator.translate_text("Enregistrer le paiement du solde client"))
             if self.payment_service and self.invoice_service:
                 btn_pay.clicked.connect(lambda _, cust_id=c.id: self._open_payment_dialog(cust_id))
                 act_layout.addWidget(btn_pay)
 
-            btn_edit = QPushButton("Modifier")
+            btn_edit = QPushButton(self.translator.translate_text("Modifier"))
             btn_edit.setObjectName("btnSecondary")
             btn_edit.clicked.connect(lambda _, cust_id=c.id: self._open_edit_dialog(cust_id))
 
-            btn_del = QPushButton("Supprimer")
+            btn_del = QPushButton(self.translator.translate_text("Supprimer"))
             btn_del.setObjectName("btnDanger")
             btn_del.clicked.connect(lambda _, cust_id=c.id: self._delete_customer(cust_id))
 

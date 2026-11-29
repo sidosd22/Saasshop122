@@ -82,7 +82,7 @@ class LoginDialog(QDialog):
         # Language Switcher
         lang_layout = QHBoxLayout()
         lang_layout.addStretch()
-        self.btn_lang_fr = QPushButton("Français")
+        self.btn_lang_fr = QPushButton(self.translator.translate_text("Français"))
         self.btn_lang_fr.setObjectName("btnSecondary")
         self.btn_lang_fr.setFixedHeight(26)
         self.btn_lang_fr.clicked.connect(lambda: self._switch_language("fr"))
@@ -162,7 +162,7 @@ class LoginDialog(QDialog):
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(10)
 
-        lbl_setup_title = QLabel("Initialisation du Système / تهيئة النظام")
+        lbl_setup_title = QLabel(self.translator.translate_text("Initialisation du Système / تهيئة النظام"))
         lbl_setup_title.setStyleSheet("font-size: 14px; font-weight: bold; color: #1E3A8A;")
         layout.addWidget(lbl_setup_title)
 
@@ -191,7 +191,7 @@ class LoginDialog(QDialog):
 
         self.txt_setup_password = QLineEdit()
         self.txt_setup_password.setEchoMode(QLineEdit.Password)
-        self.txt_setup_password.setPlaceholderText("Min. 8 caractères")
+        self.txt_setup_password.setPlaceholderText(self.translator.translate_text("Min. 8 caractères"))
         form.addRow(self.translator.get("lbl_password") + " *:", self.txt_setup_password)
 
         self.txt_setup_phone = QLineEdit()

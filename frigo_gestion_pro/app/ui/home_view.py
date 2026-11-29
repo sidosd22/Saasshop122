@@ -211,7 +211,7 @@ class HomeView(QWidget):
         right_hero.addLayout(badges_row)
 
         # User Info
-        self.lbl_user_info = QLabel(f"👤 Connecté: {self.current_user.full_name or self.current_user.username} ({self.current_user.role})")
+        self.lbl_user_info = QLabel(f"👤 {self.translator.translate_text('Connecté:')} {self.current_user.full_name or self.current_user.username} ({self.current_user.role})")
         self.lbl_user_info.setStyleSheet("font-size: 12px; color: #CBD5E1;")
         right_hero.addWidget(self.lbl_user_info)
 
@@ -219,7 +219,7 @@ class HomeView(QWidget):
         self.content_layout.addWidget(self.hero_frame)
 
         # 2. Live Key Performance Indicators (Real SQLite Data)
-        lbl_kpi_section = QLabel("Indicateurs Clés d'Exploitation / مؤشرات الأداء الحقيقية")
+        lbl_kpi_section = QLabel(self.translator.translate_text("Indicateurs Clés d'Exploitation / مؤشرات الأداء الحقيقية"))
         lbl_kpi_section.setStyleSheet("font-size: 14px; font-weight: bold; color: #E7F4FF; background: transparent; margin-top: 4px;")
         self.content_layout.addWidget(lbl_kpi_section)
 
@@ -243,7 +243,7 @@ class HomeView(QWidget):
         self.content_layout.addLayout(self.kpi_grid)
 
         # 3. Main Navigation Launchpad (Direct 1-Click Access to all Modules)
-        lbl_nav_section = QLabel("Modules de Gestion & Navigation Rapide / وحدات التسيير والعمليات")
+        lbl_nav_section = QLabel(self.translator.translate_text("Modules de Gestion & Navigation Rapide / وحدات التسيير والعمليات"))
         lbl_nav_section.setStyleSheet("font-size: 14px; font-weight: bold; color: #E7F4FF; background: transparent; margin-top: 6px;")
         self.content_layout.addWidget(lbl_nav_section)
 
@@ -298,7 +298,7 @@ class HomeView(QWidget):
         chamb_layout = QVBoxLayout(self.chambers_box)
         chamb_layout.setSpacing(10)
 
-        lbl_chamb = QLabel("État des Chambres Froides en Temps Réel / حالة الغرف التبريدية")
+        lbl_chamb = QLabel(self.translator.translate_text("État des Chambres Froides en Temps Réel / حالة الغرف التبريدية"))
         lbl_chamb.setStyleSheet("font-size: 13px; font-weight: bold; color: #E7F4FF; background: transparent;")
         chamb_layout.addWidget(lbl_chamb)
 
@@ -395,7 +395,7 @@ class HomeView(QWidget):
 
             chambers = self.chamber_service.get_chamber_occupancy_report()
             if not chambers:
-                lbl_empty = QLabel("Aucune chambre froide configurée.")
+                lbl_empty = QLabel(self.translator.translate_text("Aucune chambre froide configurée."))
                 lbl_empty.setStyleSheet("color: #64748B; font-style: italic;")
                 self.chambers_container.addWidget(lbl_empty)
             else:
