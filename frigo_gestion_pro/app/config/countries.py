@@ -422,3 +422,14 @@ CountryRegistry.register_country(
         ],
     )
 )
+
+
+def localized_country_name(country) -> str:
+    """Country name in the active interface language (falls back to French)."""
+    from frigo_gestion_pro.app.i18n.translator import get_translator
+    locale = get_translator().current_locale
+    if locale == "ar" and getattr(country, "name_ar", ""):
+        return country.name_ar
+    if locale == "en" and getattr(country, "name_en", ""):
+        return country.name_en
+    return country.name_fr

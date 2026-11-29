@@ -27,6 +27,9 @@ from frigo_gestion_pro.app.utils.logger import logger
 from frigo_gestion_pro.app.utils.assets import asset_path
 
 
+from frigo_gestion_pro.app.config.countries import localized_country_name
+
+
 class LoginDialog(QDialog):
     """
     Login dialog window with support for system first-time setup wizard
@@ -178,8 +181,8 @@ class LoginDialog(QDialog):
         self.cb_setup_country = QComboBox()
         for c in CountryRegistry.get_all_countries():
             flag = {"DZ": "🇩🇿", "MA": "🇲🇦", "MR": "🇲🇷", "SN": "🇸🇳", "CI": "🇨🇮", "CM": "🇨🇲", "EG": "🇪🇬", "SA": "🇸🇦", "LY": "🇱🇾", "AE": "🇦🇪"}.get(c.code, "🌐")
-            self.cb_setup_country.addItem(f"{flag} {c.name_fr} ({c.currency_code})", c.code)
-        form.addRow("Pays d'Implantation *:", self.cb_setup_country)
+            self.cb_setup_country.addItem(f"{flag} {localized_country_name(c)} ({c.currency_code})", c.code)
+        form.addRow(self.translator.translate_text("Pays d'Implantation *:"), self.cb_setup_country)
 
         self.txt_setup_fullname = QLineEdit()
         self.txt_setup_fullname.setPlaceholderText("ex: Mohammed Benali")

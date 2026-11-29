@@ -36,6 +36,9 @@ from frigo_gestion_pro.app.services.settings_service import SettingsService
 from frigo_gestion_pro.app.ui.widgets.header import PageHeader
 
 
+from frigo_gestion_pro.app.config.countries import localized_country_name
+
+
 class AddCustomCountryDialog(QDialog):
     """Wizard for creating and registering a new country in the extensible registry."""
 
@@ -560,7 +563,7 @@ class SettingsView(QWidget):
         countries = CountryRegistry.get_all_countries()
         for c in countries:
             flag = self._get_country_flag(c.code)
-            label = f"{flag} {c.name_fr} ({c.code}) - {c.currency_code}"
+            label = f"{flag} {localized_country_name(c)} ({c.code}) - {c.currency_code}"
             self.cb_country.addItem(label, c.code)
         self.cb_country.blockSignals(False)
 
