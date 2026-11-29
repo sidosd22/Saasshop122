@@ -9,7 +9,7 @@ Version 1.1.2. Requires Python 3.11+ (3.12 recommended for the Windows release).
 ```bash
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt   # fully pinned; edit requirements.in and regenerate to change versions
 python -m frigo_gestion_pro.app.main   # run from the directory that contains frigo_gestion_pro/
 ```
 
