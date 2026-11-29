@@ -1,7 +1,7 @@
 """
 Temperature and Humidity Monitoring Service
 """
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 from frigo_gestion_pro.app.database.connection import DatabaseManager
@@ -12,9 +12,22 @@ from frigo_gestion_pro.app.models.temperature import TemperatureLog
 from frigo_gestion_pro.app.repositories.audit_repository import AuditRepository
 from frigo_gestion_pro.app.repositories.chamber_repository import ChamberRepository
 from frigo_gestion_pro.app.repositories.temperature_repository import TemperatureRepository
+from frigo_gestion_pro.app.security import session as _session
 from frigo_gestion_pro.app.security.permissions import Permissions, require_permission
 from frigo_gestion_pro.app.security.validator import ValidationError
 from frigo_gestion_pro.app.utils.logger import logger
+
+
+def _finite_decimal(value, field: str, low, high) -> Decimal:
+    try:
+        dec = Decimal(str(value))
+    except Exception as exc:
+        raise ValidationError(field, "Must be a valid number.") from exc
+    if not dec.is_finite():
+        raise ValidationError(field, "Must be a finite number.")
+    if dec < Decimal(str(low)) or dec > Decimal(str(high)):
+        raise ValidationError(field, f"Must be between {low} and {high}.")
+    return dec
 
 
 class TemperatureService:
@@ -53,22 +66,34 @@ class TemperatureService:
         operator_username: str = "SYSTEM",
     ) -> TemperatureLog:
         """Records a temperature probe measurement."""
-        rec_time = timestamp or utcnow_naive()
+        now = utcnow_naive()
+        rec_time = timestamp or now
+        # HACCP records must not be backdated or post-dated: a log entry that
+        # lies about when it was taken is worthless as cold-chain evidence.
+        if rec_time > now + timedelta(minutes=5):
+            raise ValidationError("timestamp", "A temperature reading cannot be recorded in the future.")
+        temp_val = _finite_decimal(temperature_c, "temperature_c", -100, 100)
+        hum_val = (
+            _finite_decimal(humidity_percentage, "humidity_percentage", 0, 100)
+            if humidity_percentage is not None
+            else None
+        )
+        # Attribute the reading to the authenticated operator, not to a label
+        # supplied by the caller.
+        operator = _session.get_current_user()
+        recorded_by = operator.username if operator is not None else operator_username
 
         with self.db.session_scope() as session:
             chamber = self.chamber_repo.get_by_id(session, chamber_id)
             if not chamber:
                 raise ValidationError("chamber", "Chamber not found.")
 
-            temp_val = Decimal(str(temperature_c))
-            hum_val = Decimal(str(humidity_percentage)) if humidity_percentage is not None else None
-
             log_entry = TemperatureLog(
                 chamber_id=chamber.id,
                 temperature=temp_val,
                 humidity=hum_val,
                 timestamp=rec_time,
-                recorded_by=operator_username,
+                recorded_by=recorded_by,
                 notes=notes.strip() if notes else None,
             )
             self.temp_repo.add(session, log_entry)

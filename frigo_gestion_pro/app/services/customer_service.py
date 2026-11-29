@@ -140,7 +140,12 @@ class CustomerService:
             if not customer:
                 return False
 
-            if len(customer.storage_batches) > 0 or len(customer.invoices) > 0:
+            if (
+                len(customer.storage_batches) > 0
+                or len(customer.invoices) > 0
+                or len(customer.payments) > 0
+                or len(customer.shipments) > 0
+            ):
                 raise ValidationError(
                     "customer",
                     "Cannot delete customer with existing storage batches or financial invoices.",

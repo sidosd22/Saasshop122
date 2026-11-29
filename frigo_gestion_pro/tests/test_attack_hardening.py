@@ -322,3 +322,106 @@ def test_forged_operator_object_cannot_reset_passwords_without_a_session(tmp_pat
     finally:
         auth_session.clear_current_user()
         db.close()
+
+
+# --- Cold-chain evidence, payroll and record retention -------------------------------
+
+def _owner_ctx():
+    owner = type(
+        "Owner",
+        (),
+        {"username": "record-owner", "id": 1, "is_superuser": True, "has_permission": lambda self, p: True},
+    )()
+    auth_session.set_current_user(owner)
+    return owner
+
+
+def test_temperature_readings_reject_future_timestamps_and_non_finite_values(tmp_path):
+    from datetime import timedelta
+    from frigo_gestion_pro.app.database.base import utcnow_naive
+    from frigo_gestion_pro.app.services.temperature_service import TemperatureService
+
+    db = DatabaseManager(f"sqlite:///{tmp_path / 'haccp.db'}")
+    db.create_all_tables()
+    _owner_ctx()
+    try:
+        with db.session_scope() as session:
+            chamber = Chamber(name="HACCP", code="HC-01", capacity_kg=1000, capacity_boxes=0,
+                              temperature_min=-25, temperature_max=-18)
+            session.add(chamber)
+            session.flush()
+            chamber_id = chamber.id
+        service = TemperatureService(db)
+        with pytest.raises(ValidationError, match="future"):
+            service.record_temperature(chamber_id, -20, timestamp=utcnow_naive() + timedelta(days=2))
+        with pytest.raises(ValidationError):
+            service.record_temperature(chamber_id, float("nan"))
+        with pytest.raises(ValidationError):
+            service.record_temperature(chamber_id, -20, humidity_percentage=150)
+        log = service.record_temperature(chamber_id, -20, operator_username="someone-else")
+        assert log.recorded_by == "record-owner"
+    finally:
+        auth_session.clear_current_user()
+        db.close()
+
+
+def test_employee_with_payroll_history_cannot_be_deleted(tmp_path):
+    from frigo_gestion_pro.app.services.employee_service import EmployeeService
+    from frigo_gestion_pro.app.security.validator import ValidationError as VE
+
+    db = DatabaseManager(f"sqlite:///{tmp_path / 'payroll.db'}")
+    db.create_all_tables()
+    _owner_ctx()
+    try:
+        service = EmployeeService(db)
+        emp = service.create_employee("Ali", "Benali", "Chauffeur", base_salary=50000)
+        service.record_salary_or_advance(emp.id, 20000)
+        with pytest.raises(VE, match="payroll history"):
+            service.delete_employee(emp.id)
+    finally:
+        auth_session.clear_current_user()
+        db.close()
+
+
+def test_chamber_and_customer_with_records_cannot_be_deleted(tmp_path):
+    from frigo_gestion_pro.app.models.temperature import TemperatureLog
+    from frigo_gestion_pro.app.models.payment import Payment, PaymentMethod
+    from frigo_gestion_pro.app.services.chamber_service import ChamberService
+    from frigo_gestion_pro.app.services.customer_service import CustomerService
+
+    db = DatabaseManager(f"sqlite:///{tmp_path / 'retention.db'}")
+    db.create_all_tables()
+    _owner_ctx()
+    try:
+        with db.session_scope() as session:
+            chamber = Chamber(name="Logged", code="LG-01", capacity_kg=1000, capacity_boxes=0)
+            customer = Customer(name="Paid Customer")
+            session.add_all([chamber, customer])
+            session.flush()
+            session.add(TemperatureLog(chamber_id=chamber.id, temperature=Decimal("-20")))
+            session.add(Payment(
+                payment_number="REC-TEST-00001", customer_id=customer.id, payment_date=date.today(),
+                amount=Decimal("10.00"), payment_method="ESPECES", created_by=None,
+            ))
+            session.flush()
+            chamber_id, customer_id = chamber.id, customer.id
+        with pytest.raises(ValidationError, match="temperature history"):
+            ChamberService(db).delete_chamber(chamber_id)
+        with pytest.raises(ValidationError):
+            CustomerService(db).delete_customer(customer_id)
+    finally:
+        auth_session.clear_current_user()
+        db.close()
+
+
+def test_message_box_copy_is_translated_for_arabic_and_english():
+    from frigo_gestion_pro.app.i18n.translator import get_translator
+
+    translator = get_translator()
+    try:
+        translator.set_language("ar")
+        assert translator.translate_text("Veuillez choisir un client.") == "يرجى اختيار عميل."
+        translator.set_language("en")
+        assert translator.translate_text("Sécurité") == "Security"
+    finally:
+        translator.set_language("fr")

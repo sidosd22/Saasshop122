@@ -62,6 +62,9 @@ def run_desktop_app():
     lang = settings_service.get_active_language()
     translator.set_language(lang)
 
+    from frigo_gestion_pro.app.ui.message_localization import install as install_message_localization
+    install_message_localization(translator)
+
     # Launch Authentication or First-Run Setup Wizard
     login_dlg = LoginDialog(
         auth_service=auth_service,

@@ -17,10 +17,13 @@ Security
 Correctness
 - Document numbers (invoices, bons, receipts, expenses, transactions, lots) are allocated from the highest stored numeric suffix. Database errors are propagated instead of silently replaced by timestamp or random numbers.
 - Cancelling an invoice releases its exit shipment, so the shipment can be invoiced again.
+- Temperature readings cannot be post-dated or backdated, must be finite (and humidity 0-100), and are attributed to the authenticated operator.
+- Employees with payroll history cannot be deleted (deactivate instead); chambers with temperature (HACCP) history cannot be deleted; customers with payments or shipments cannot be deleted.
+- Message boxes are localized: 26 previously French-only dialog texts now have Arabic and English copy.
 - Application source is valid on Python 3.11 (the declared minimum); two f-strings that used nested double quotes were rewritten.
 
 Tests
-- 40 automated tests (25 previous + 15 added in `tests/test_attack_hardening.py`), all passing.
+- 44 automated tests (25 previous + 19 added in `tests/test_attack_hardening.py`), all passing.
 - Offscreen Qt smoke tests: main window builds in French, Arabic and English; first-run owner setup completes end to end.
 
 Known limits

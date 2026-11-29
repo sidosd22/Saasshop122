@@ -3,6 +3,8 @@ Employee Directory and Payroll Management Service
 """
 from datetime import date
 from decimal import Decimal
+
+from sqlalchemy import select
 from typing import Any, Dict, List, Optional
 from frigo_gestion_pro.app.database.connection import DatabaseManager
 from frigo_gestion_pro.app.models.audit import AuditLog
@@ -239,6 +241,16 @@ class EmployeeService:
             if not employee:
                 return False
 
+            # Deleting an employee cascades to the payroll history, which would
+            # silently change past salary totals and profit. Deactivate instead.
+            has_payroll = session.execute(
+                select(SalaryPayment.id).where(SalaryPayment.employee_id == employee.id).limit(1)
+            ).first() is not None
+            if has_payroll:
+                raise ValidationError(
+                    "employee",
+                    "This employee has payroll history and cannot be deleted. Deactivate the employee instead.",
+                )
             self.employee_repo.delete(session, employee)
             audit = AuditLog(
                 username=operator_username,

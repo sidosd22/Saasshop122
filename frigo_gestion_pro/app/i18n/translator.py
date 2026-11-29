@@ -686,3 +686,35 @@ def get_translator() -> Translator:
 
 def t(key: str, default: Optional[str] = None, **kwargs: Any) -> str:
     return get_translator().t(key, default, **kwargs)
+
+
+# Message-box copy that views pass as literal French text. Registered here so
+# Arabic and English users see translated dialogs (see ui/message_localization).
+_LITERAL_OVERRIDES.update({
+    "Ce client n'a aucun solde dû.": {"ar": "هذا العميل ليس عليه أي رصيد مستحق.", "en": "This customer has no outstanding balance."},
+    "Désactiver cet utilisateur ?": {"ar": "هل تريد تعطيل هذا المستخدم؟", "en": "Deactivate this user?"},
+    "Fichier de sauvegarde introuvable sur le disque.": {"ar": "ملف النسخة الاحتياطية غير موجود على القرص.", "en": "Backup file not found on disk."},
+    "La base de données a été restaurée avec succès.\nL'application va se rafraîchir.": {"ar": "تمت استعادة قاعدة البيانات بنجاح.\nسيتم تحديث التطبيق.", "en": "The database was restored successfully.\nThe application will refresh."},
+    "La description est obligatoire.": {"ar": "الوصف مطلوب.", "en": "Description is required."},
+    "Le module de paiement n'est pas disponible.": {"ar": "وحدة الدفع غير متوفرة.", "en": "The payment module is not available."},
+    "Le montant doit être supérieur à zéro.": {"ar": "يجب أن يكون المبلغ أكبر من صفر.", "en": "The amount must be greater than zero."},
+    "Le montant doit être valide.": {"ar": "يجب أن يكون المبلغ صالحاً.", "en": "The amount must be valid."},
+    "Le mot de passe doit comporter au moins 8 caractères.": {"ar": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.", "en": "The password must be at least 8 characters."},
+    "Le paiement a été enregistré et le solde a été actualisé.": {"ar": "تم تسجيل الدفعة وتحديث الرصيد.", "en": "The payment was recorded and the balance updated."},
+    "Les mots de passe ne correspondent pas.": {"ar": "كلمتا المرور غير متطابقتين.", "en": "The passwords do not match."},
+    "Paiement": {"ar": "دفعة", "en": "Payment"},
+    "Restauration Terminée": {"ar": "اكتملت الاستعادة", "en": "Restore completed"},
+    "Supprimer cet employé ?": {"ar": "هل تريد حذف هذا الموظف؟", "en": "Delete this employee?"},
+    "Supprimer cette chambre froide ?": {"ar": "هل تريد حذف هذه الغرفة المبردة؟", "en": "Delete this cold chamber?"},
+    "Sécurité": {"ar": "الأمان", "en": "Security"},
+    "Toutes les configurations (Pays, Devises, Fiscalité, Mentions légales) ont été enregistrées avec succès !": {"ar": "تم حفظ جميع الإعدادات (البلد، العملات، الضرائب، البيانات القانونية) بنجاح!", "en": "All settings (country, currencies, tax, legal notices) were saved successfully!"},
+    "Veuillez ajouter au moins un produit.": {"ar": "يرجى إضافة منتج واحد على الأقل.", "en": "Please add at least one product."},
+    "Veuillez ajouter au moins une ligne.": {"ar": "يرجى إضافة سطر واحد على الأقل.", "en": "Please add at least one line."},
+    "Veuillez choisir un client.": {"ar": "يرجى اختيار عميل.", "en": "Please choose a customer."},
+    "Veuillez remplir tous les champs obligatoires (*).": {"ar": "يرجى ملء جميع الحقول الإلزامية (*).", "en": "Please fill in all required fields (*)."},
+    "Veuillez remplir tous les champs obligatoires.": {"ar": "يرجى ملء جميع الحقول الإلزامية.", "en": "Please fill in all required fields."},
+    "Veuillez sélectionner au moins un lot à sortir.": {"ar": "يرجى اختيار دفعة واحدة على الأقل للإخراج.", "en": "Please select at least one lot to release."},
+    "Veuillez sélectionner un client.": {"ar": "يرجى اختيار عميل.", "en": "Please select a customer."},
+    "Voulez-vous supprimer cette dépense ?": {"ar": "هل تريد حذف هذه المصروفة؟", "en": "Do you want to delete this expense?"},
+    "Êtes-vous sûr de vouloir supprimer ce client ?": {"ar": "هل أنت متأكد من حذف هذا العميل؟", "en": "Are you sure you want to delete this customer?"},
+})

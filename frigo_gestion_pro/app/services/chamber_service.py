@@ -169,6 +169,18 @@ class ChamberService:
 
             if len(chamber.storage_batches) > 0:
                 raise ValidationError("chamber", "Cannot delete chamber containing historical or active storage batches.")
+            # Temperature logs are cold-chain evidence and are cascade-deleted with
+            # the chamber. Keep the chamber (deactivate it) while any log exists.
+            from sqlalchemy import select
+            from frigo_gestion_pro.app.models.temperature import TemperatureLog
+            has_logs = session.execute(
+                select(TemperatureLog.id).where(TemperatureLog.chamber_id == chamber.id).limit(1)
+            ).first() is not None
+            if has_logs:
+                raise ValidationError(
+                    "chamber",
+                    "This chamber has temperature history (HACCP records) and cannot be deleted. Set it to maintenance instead.",
+                )
 
             self.chamber_repo.delete(session, chamber)
             audit = AuditLog(
