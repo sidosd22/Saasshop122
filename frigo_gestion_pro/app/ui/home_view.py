@@ -159,7 +159,7 @@ class HomeView(QWidget):
         self.lbl_app_brand = QLabel()
         self.lbl_app_brand.setMinimumHeight(72)
         self.lbl_app_brand.setStyleSheet("background: transparent;")
-        logo = QPixmap(asset_path("frigo_manager_logo.png"))
+        logo = QPixmap(asset_path("frigo_manager_logo_dark.png"))
         if not logo.isNull():
             self.lbl_app_brand.setPixmap(logo.scaled(300, 78, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         left_hero.addWidget(self.lbl_app_brand)

@@ -124,9 +124,9 @@ class MainWindow(QMainWindow):
         self.lbl_title.setObjectName("appTitle")
         self.lbl_title.setAlignment(Qt.AlignCenter)
         self.lbl_title.setMinimumHeight(92)
-        logo = QPixmap(asset_path("frigo_manager_logo.png"))
+        logo = QPixmap(asset_path("frigo_manager_logo_dark.png"))
         if not logo.isNull():
-            self.lbl_title.setPixmap(logo.scaled(190, 82, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            self.lbl_title.setPixmap(logo.scaled(206, 70, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         self.lbl_sub = QLabel("Cold Storage Management")
         self.lbl_sub.setObjectName("appSubtitle")
         self.lbl_sub.setAlignment(Qt.AlignCenter)

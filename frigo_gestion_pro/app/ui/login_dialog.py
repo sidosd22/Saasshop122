@@ -68,7 +68,7 @@ class LoginDialog(QDialog):
         self.lbl_brand.setAlignment(Qt.AlignCenter)
         self.lbl_brand.setMinimumHeight(105)
         self.lbl_brand.setStyleSheet("background: transparent;")
-        logo = QPixmap(asset_path("frigo_manager_logo.png"))
+        logo = QPixmap(asset_path("frigo_manager_logo_dark.png"))
         if not logo.isNull():
             self.lbl_brand.setPixmap(logo.scaled(360, 108, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         header_layout.addWidget(self.lbl_brand)
@@ -121,7 +121,7 @@ class LoginDialog(QDialog):
         layout.setSpacing(12)
 
         self.lbl_login_heading = QLabel(self.translator.get("lbl_login_title"))
-        self.lbl_login_heading.setStyleSheet("font-size: 14px; font-weight: bold; color: #0F172A;")
+        self.lbl_login_heading.setStyleSheet("font-size: 14px; font-weight: bold; color: #E2E8F0;")
         layout.addWidget(self.lbl_login_heading)
 
         form = QFormLayout()
