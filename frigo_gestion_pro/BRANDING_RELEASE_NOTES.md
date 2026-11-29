@@ -1,0 +1,60 @@
+# Frigo Manager — Release Notes
+
+## v1.1.2 — Adversarial QA hardening
+
+Security and correctness pass performed before marketing release.
+
+Security
+- Permission checks now trust only the session operator authenticated in this process. Caller-supplied `user=` objects, instance attributes and `operator_user` arguments can no longer elevate a call (forged-operator regression test added).
+- Changing one's own password always requires the current password, including for OWNER accounts.
+- Only a superuser can reset another superuser's password.
+- Settings writes (`save_setting`, `save_settings_bulk`, `set_country`) require `settings.edit`. Interface language stays available to every role.
+- Password minimum raised from 6 to 8 characters (setup wizard, user creation, password reset, validators).
+- Backup restore rejects SQLite files that are not Frigo Manager databases, and removes stale `-wal`/`-shm` sidecars before swapping in a restored database.
+- Windows hardware-ID probes (WMIC / PowerShell) run from absolute System32 paths, so a PATH-planted binary cannot spoof the licence machine ID.
+- Log redaction inspects the rendered message (including arguments) and no longer redacts ordinary words such as "login".
+
+Correctness
+- Document numbers (invoices, bons, receipts, expenses, transactions, lots) are allocated from the highest stored numeric suffix. Database errors are propagated instead of silently replaced by timestamp or random numbers.
+- Cancelling an invoice releases its exit shipment, so the shipment can be invoiced again.
+- Application source is valid on Python 3.11 (the declared minimum); two f-strings that used nested double quotes were rewritten.
+
+Tests
+- 40 automated tests (25 previous + 15 added in `tests/test_attack_hardening.py`), all passing.
+- Offscreen Qt smoke tests: main window builds in French, Arabic and English; first-run owner setup completes end to end.
+
+Known limits
+- The licence check is enforced in the desktop client. As with any offline desktop product, a determined user with the source can bypass it; protect distribution with code signing and binary packaging.
+- Windows GUI and EXE launch still require verification on Windows with PySide6.
+
+## v1.1.1 — Branding Release
+
+This release introduces the new professional **Frigo Manager** visual identity across the desktop shell.
+
+Included:
+- Professional Frigo Manager wordmark and application mark.
+- Windows/application icon assets (`.ico`, PNG variants).
+- Application icon set at Qt runtime.
+- Login screen branding.
+- Main window/sidebar branding.
+- Home dashboard hero branding.
+- PyInstaller EXE icon configuration.
+- Bundled assets included by the existing PyInstaller specification.
+
+QA hardening completed during review:
+- Fixed one-time fixed-batch fee duplication on partial exits.
+- Preserved pallet counts on exit shipment line items and recorded the final exit date.
+- Prevented unrecoverable batches when all weight is removed but tracked containers remain.
+- Prevented duplicate invoices from one exit shipment and added a SQLite migration for the source link.
+- Corrected single-ended financial report date filters, as-of receivables, and custom slash-prefix invoice numbering.
+- Corrected the tax metric label to “tax invoiced” and localized the accounting dashboard in French, Arabic, and English.
+- Removed `shell=True` from fixed Windows hardware-ID commands.
+- Raised the allowed `cryptography` dependency to the patched 50.x line after the dependency audit flagged the previously allowed 46.x release.
+- Updated the Windows build script to install its build-only PyInstaller dependency before packaging.
+
+Validation performed in the review environment:
+- Python bytecode compilation: PASS
+- Automated tests: PASS (25 tests: 18 original + 7 added QA regression tests)
+- Branding asset/spec checks: PASS
+
+Note: PySide6/Windows GUI execution is not available in this Linux build environment, so the final Windows GUI/EXE launch still requires verification on a Windows machine with the project's supported Python/PySide6 environment.
