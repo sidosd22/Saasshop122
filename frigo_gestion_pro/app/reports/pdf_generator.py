@@ -63,6 +63,25 @@ def _ensure_qt_arabic() -> None:
         _QT_FONT_READY = True
 
 
+def _raqm_available() -> bool:
+    """True when Pillow was built with libraqm (native Arabic shaping + bidi)."""
+    from PIL import features
+    try:
+        return bool(features.check("raqm"))
+    except Exception:
+        return False
+
+
+def _shape_arabic_for_basic_layout(text: str) -> str:
+    """Reshape and reorder Arabic for Pillow's basic layout engine (no libraqm).
+
+    Used on builds such as the default Windows wheels, where libraqm is absent.
+    """
+    import arabic_reshaper
+    from bidi.algorithm import get_display
+    return get_display(arabic_reshaper.reshape(text))
+
+
 def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.0):
     """Render Arabic/mixed text with Pillow+RAQM and embed it sharply in the PDF.
 
@@ -90,6 +109,11 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
     font = ImageFont.truetype(str(font_path), font_px)
     max_width_px = max(160, int(max_width_mm / 25.4 * 72 * scale))
     draw_probe = ImageDraw.Draw(PILImage.new("RGBA", (10, 10), (255, 255, 255, 0)))
+    use_raqm = _raqm_available()
+    # With libraqm, Pillow shapes and orders the text itself. Without it, the text
+    # is shaped beforehand and drawn with the basic layout engine.
+    shape = (lambda t: t) if use_raqm else _shape_arabic_for_basic_layout
+    layout_kwargs = {"direction": "rtl", "language": "ar"} if use_raqm else {}
 
     # Wrap by measured RTL width, preserving explicit line breaks.
     lines = []
@@ -101,7 +125,7 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
         current = ""
         for word in words:
             candidate = word if not current else current + " " + word
-            bbox = draw_probe.textbbox((0, 0), candidate, font=font, direction="rtl", language="ar")
+            bbox = draw_probe.textbbox((0, 0), shape(candidate), font=font, **layout_kwargs)
             if current and bbox[2] - bbox[0] > max_width_px:
                 lines.append(current)
                 current = word
@@ -122,8 +146,8 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
     except Exception:
         pass
     for line in lines:
-        draw.text((image.width - padding // 2, y), line, font=font, fill=text_color,
-                  anchor="ra", direction="rtl", language="ar")
+        draw.text((image.width - padding // 2, y), shape(line), font=font, fill=text_color,
+                  anchor="ra", **layout_kwargs)
         y += line_height
 
     buffer = BytesIO()

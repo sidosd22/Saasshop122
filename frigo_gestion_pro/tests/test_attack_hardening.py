@@ -474,3 +474,15 @@ def test_salary_smaller_than_debt_only_reduces_debt(tmp_path):
     finally:
         auth_session.clear_current_user()
         db.close()
+
+
+def test_arabic_pdf_text_renders_without_libraqm(monkeypatch):
+    # Windows wheels of Pillow may lack libraqm; the fallback must still render Arabic.
+    from reportlab.lib.styles import ParagraphStyle
+    from frigo_gestion_pro.app.reports import pdf_generator as pg
+
+    style = ParagraphStyle("t", fontSize=10, leading=14)
+    for raqm in (True, False):
+        monkeypatch.setattr(pg, "_raqm_available", lambda value=raqm: value)
+        flowable = pg._arabic_flowable("مرحبا بكم في فرع الاختبار", style)
+        assert flowable is not None
