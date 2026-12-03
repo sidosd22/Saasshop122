@@ -1,15 +1,5 @@
 {
   "projects": {
-    "default": "saasshop122-prod"
-  },
-  "targets": {
-    "saasshop122-prod": {
-      "hosting": [
-        "saasshop122-web"
-      ],
-      "functions": [
-        "saasshop122-functions"
-      ]
-    }
+    "default": "garage-manager-dz"
   }
 }
