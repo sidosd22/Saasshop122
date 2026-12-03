@@ -1,45 +1,171 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Default deny all
-    match /{document=**} {
-      allow read, write: if false;
+    
+    // -------------------------------------------------------------------------
+    // Zero-Trust Authentication & Role Verification
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
     }
 
-    // Auto parts collection
-    match /auto_parts/{document=**} {
-      // Anyone can read published products
-      allow read: if resource.data.isPublishedToMarketplace == true;
-      // Only store owners can write their own parts
-      allow write: if request.auth.uid != null && request.auth.uid == resource.data.storeId;
+    // Email-based super admin is only honoured for a VERIFIED address, otherwise anyone could
+    // register the address without owning it.
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        request.auth.token.role == 'super_admin' ||
+        (request.auth.token.email == 'sidosd22@gmail.com' && request.auth.token.email_verified == true) ||
+        request.auth.uid == 'opvzvm0JyWX9CUzSEQqt5pORNcp1'
+      );
     }
 
-    // Marketplace orders collection
-    match /marketplace_orders/{document=**} {
-      // Users can read their own orders
-      allow read: if request.auth.uid != null && 
-                     (request.auth.uid == resource.data.buyerStoreId || 
-                      request.auth.uid == resource.auth.uid);
-      // Users can create orders
-      allow create: if request.auth.uid != null;
-      // Users can update their own orders
-      allow update: if request.auth.uid != null && request.auth.uid == resource.data.buyerStoreId;
+    function isStoreOwner(storeId) {
+      return isSignedIn() && request.auth.uid == storeId;
     }
 
-    // Store collection
-    match /stores/{storeId} {
-      // Users can read store info
+    function isStoreMember(storeId) {
+      return isSignedIn() && (
+        request.auth.uid == storeId ||
+        request.auth.token.storeId == storeId
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Marketplace (Zero-Trust: mutations only via Backend Cloud Functions)
+    // -------------------------------------------------------------------------
+    match /global_marketplace/{partId} {
       allow read: if true;
-      // Store owner can update their own store
-      allow update: if request.auth.uid != null && request.auth.uid == storeId;
+      allow write: if false; // Zero-Trust: mutations exclusively via syncMarketplacePart
     }
 
-    // Activity logs
-    match /activity_logs/{document=**} {
-      // Admins can read all logs
-      allow read: if request.auth.uid != null;
-      // System can write logs
-      allow write: if request.auth.uid != null;
+    // -------------------------------------------------------------------------
+    // Marketplace Orders (Zero-Trust: mutations only via Backend Cloud Functions)
+    // -------------------------------------------------------------------------
+    match /marketplace_orders/{orderId} {
+      allow read: if isSignedIn() && (
+        resource.data.buyerId == request.auth.uid ||
+        resource.data.sellerStoreId == request.auth.uid ||
+        isSuperAdmin()
+      );
+      allow write: if false; // Handled exclusively by createMarketplaceOrder / updateMarketplaceOrderStatus
+    }
+
+    // -------------------------------------------------------------------------
+    // Stores & Tenant Subcollections
+    // -------------------------------------------------------------------------
+    match /stores/{storeId} {
+      allow read: if isStoreMember(storeId) || isSuperAdmin();
+
+      // Store creation is provisioned by the backend (createStoreAccount / onUserSignup) so that
+      // trial dates, status and role can never be chosen by the client.
+      allow create: if isSuperAdmin();
+
+      // Store owners can only update store profile info (companyName, phone, address, etc.)
+      // Subscription plans, status, and role changes are strictly forbidden from client updates
+      allow update: if isSuperAdmin() || (
+        isStoreMember(storeId) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'role',
+          'status',
+          'isTrial',
+          'expiryDate',
+          'subscriptionEndDate',
+          'ownerId',
+          'email',
+          'plan'
+        ])
+      );
+
+      allow delete: if isSuperAdmin();
+
+      // Zero-Trust Financial & Accounting Subcollections (Direct Client Writes BLOCKED)
+      match /sales/{saleId} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow write: if false; // Mutations strictly via processSale Cloud Function
+      }
+
+      match /purchases/{purchaseId} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow write: if false; // Mutations strictly via processPurchase Cloud Function
+      }
+
+      match /stockMovements/{movementId} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow write: if false; // Stock ledger movements managed strictly by server transactions
+      }
+
+      match /cashTransactions/{transactionId} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow write: if false; // Cash ledger records managed strictly by server transactions
+      }
+
+      match /returns/{returnId} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow write: if false; // Legal credit notes issued strictly via processCustomerReturn Cloud Function
+      }
+
+      match /counters/{counterId} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow write: if false; // Sequential counters incremented strictly by server transactions
+      }
+
+      // Inventory Parts (Direct Client Writes BLOCKED to prevent stock tampering)
+      match /parts/{partId} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow write: if false; // Created and stock-adjusted exclusively via Backend Cloud Functions
+      }
+
+      // Metadata & Operational Records
+      match /categories/{categoryId} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow create, update, delete: if isStoreMember(storeId) || isSuperAdmin();
+      }
+
+      match /brands/{brandId} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow create, update, delete: if isStoreMember(storeId) || isSuperAdmin();
+      }
+
+      match /customers/{customerId} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow create, update, delete: if isStoreMember(storeId) || isSuperAdmin();
+      }
+
+      match /suppliers/{supplierId} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow create, update, delete: if isStoreMember(storeId) || isSuperAdmin();
+      }
+
+      match /mechanics/{mechanicId} {
+        allow read, write: if isStoreMember(storeId) || isSuperAdmin();
+      }
+
+      match /workshopJobCards/{jobCardId} {
+        allow read, write: if isStoreMember(storeId) || isSuperAdmin();
+      }
+
+      match /employees/{employeeId} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow create, update, delete: if isStoreMember(storeId) || isSuperAdmin();
+      }
+
+      match /settings/{settingId} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow create, update, delete: if isStoreMember(storeId) || isSuperAdmin();
+      }
+
+      match /{allSubcollections=**} {
+        allow read: if isStoreMember(storeId) || isSuperAdmin();
+        allow write: if false;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Audit Logs (Strictly Read-only for SuperAdmin, writes only via Admin SDK)
+    // -------------------------------------------------------------------------
+    match /audit_logs/{logId} {
+      allow read: if isSuperAdmin();
+      allow write: if false; // Written exclusively by server-side Cloud Functions
     }
   }
 }

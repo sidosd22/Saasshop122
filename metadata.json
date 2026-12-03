@@ -1,0 +1,10 @@
+{
+  "name": "Garage Manager DZ - Gestion Pièces Auto Algérie",
+  "description": "Logiciel commercial professionnel de gestion de magasin de pièces auto en Algérie: inventaires, facturation, caisse, clients, fournisseurs, alertes de stock, code-barres et statistiques en DZD.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

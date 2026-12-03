@@ -1,0 +1,11 @@
+{
+  "projectId": "garage-manager-dz",
+  "appId": "1:893559187087:web:562239ff80f151b7afb2fa",
+  "apiKey": "AIzaSyBbOn7aAiASAIeNRoFbQ36229VSsQIeDVQ",
+  "authDomain": "garage-manager-dz.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "garage-manager-dz.firebasestorage.app",
+  "messagingSenderId": "893559187087",
+  "measurementId": "",
+  "recaptchaSiteKey": ""
+}

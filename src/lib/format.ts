@@ -1,79 +1,119 @@
-export function formatCurrency(value: number, currency: string = 'DZD'): string {
-  const symbols: Record<string, string> = {
-    DZD: 'DA',
-    MAD: 'MAD',
-    TND: 'TND',
-    LYD: 'LYD',
-    MRU: 'MRU',
-    EGP: 'EGP',
-    SAR: 'SAR',
-    EUR: '€',
-    USD: '$',
-  };
+/**
+ * Utility functions for standard Algerian and North African number and currency formatting.
+ * Uses Unicode Bidirectional Isolation (\u2067 First-Strong Isolate & \u2069 Pop Directional Isolate)
+ * and Left-to-Right Marks (\u200E) to guarantee numbers, prices, and currencies remain 100% stable
+ * in RTL (Arabic) and LTR (French, English) modes without digit flipping or reversing.
+ */
 
-  const symbol = symbols[currency] || currency;
-  return `${value.toFixed(2)} ${symbol}`;
+export function formatRawNumber(
+  amount: number | string | undefined | null,
+  minDecimals: number = 0,
+  maxDecimals: number = 2
+): string {
+  if (amount === undefined || amount === null || amount === '') return '0';
+  const num = Number(amount);
+  if (isNaN(num)) return '0';
+
+  // Format with en-US grouping
+  const formatted = num.toLocaleString('en-US', {
+    minimumFractionDigits: minDecimals,
+    maximumFractionDigits: maxDecimals,
+    useGrouping: true,
+  });
+
+  // Convert comma to space for standard Algerian/French accounting format: 15,000.50 -> 15 000.50
+  return formatted.replace(/,/g, ' ').replace(/[\u202f\u00a0/]/g, ' ').trim();
 }
 
-export function formatNumber(value: number, decimals: number = 2): string {
-  return value.toFixed(decimals);
+/**
+ * Encapsulates a formatted number within Unicode First-Strong Isolate (\u2067)
+ * to prevent number flipping when embedded inside right-to-left sentences.
+ */
+export function formatNumber(
+  amount: number | string | undefined | null,
+  minDecimals: number = 0,
+  maxDecimals: number = 2
+): string {
+  const num = formatRawNumber(amount, minDecimals, maxDecimals);
+  return `\u2067${num}\u2069`;
 }
 
-export function formatDate(date: string | Date): string {
-  const d = typeof date === 'string' ? new Date(date) : date;
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  return `${day}/${month}/${year}`;
+/**
+ * Formats a currency amount with Unicode Directional Isolation.
+ */
+export function formatCurrency(
+  amount: number | string | undefined | null,
+  symbol: string = 'DA',
+  minDecimals: number = 0,
+  maxDecimals: number = 2
+): string {
+  const num = formatRawNumber(amount, minDecimals, maxDecimals);
+  // Strictly isolate number and symbol with First-Strong Isolate (\u2067) and Pop Directional Isolate (\u2069)
+  return `\u2067${num} ${symbol}\u2069`;
 }
 
-export function formatDateTime(date: string | Date): string {
-  const d = typeof date === 'string' ? new Date(date) : date;
-  const dateStr = formatDate(d);
-  const hours = String(d.getHours()).padStart(2, '0');
-  const minutes = String(d.getMinutes()).padStart(2, '0');
-  return `${dateStr} ${hours}:${minutes}`;
+/**
+ * Standard Algerian Dinar (DA / DZD) Currency Formatter.
+ */
+export function formatDA(
+  amount: number | string | undefined | null,
+  currencySymbol: string = 'DA',
+  minDecimals: number = 0,
+  maxDecimals: number = 2
+): string {
+  return formatCurrency(amount, currencySymbol, minDecimals, maxDecimals);
 }
 
-export function formatInvoiceNumber(invoiceNumber: string): string {
-  return invoiceNumber.toUpperCase();
+export function formatDZD(amount: number | string | undefined | null): string {
+  return formatDA(amount, 'DA', 0, 2);
 }
 
-export function formatPhone(phone: string): string {
-  const cleaned = phone.replace(/\D/g, '');
-  if (cleaned.length === 10) {
-    return `+213 ${cleaned.substring(0, 3)} ${cleaned.substring(3, 6)} ${cleaned.substring(6)}`;
-  }
-  return phone;
+export function formatUSDT(
+  amount: number | string | undefined | null,
+  minDecimals: number = 0,
+  maxDecimals: number = 2
+): string {
+  return formatCurrency(amount, 'USDT', minDecimals, maxDecimals);
 }
 
-export function generateInvoiceNumber(): string {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const random = Math.floor(Math.random() * 10000)
-    .toString()
-    .padStart(4, '0');
-  return `INV-${year}${month}${day}-${random}`;
+export function formatEUR(
+  amount: number | string | undefined | null,
+  minDecimals: number = 0,
+  maxDecimals: number = 2
+): string {
+  return formatCurrency(amount, '€', minDecimals, maxDecimals);
 }
 
-export function generateOrderNumber(): string {
-  const timestamp = Date.now();
-  const random = Math.floor(Math.random() * 1000)
-    .toString()
-    .padStart(3, '0');
-  return `ORD-${timestamp}-${random}`;
+export function formatUSD(
+  amount: number | string | undefined | null,
+  minDecimals: number = 0,
+  maxDecimals: number = 2
+): string {
+  return formatCurrency(amount, '$', minDecimals, maxDecimals);
 }
 
-export function truncateText(text: string, maxLength: number = 50): string {
-  return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
+/**
+ * Isolate any numeric or code string from RTL bleed
+ */
+export function isolateText(text: string | number | undefined | null): string {
+  if (text === undefined || text === null) return '';
+  return `\u2067${String(text)}\u2069`;
 }
 
-export function calculateDiscount(original: number, discount: number): number {
-  return original - (original * discount) / 100;
+/**
+ * Formats phone numbers safely without flipping in RTL contexts.
+ */
+export function formatPhoneNumber(phone: string | undefined | null): string {
+  if (!phone) return '';
+  return `\u2067${phone}\u2069`;
 }
 
-export function calculateTax(amount: number, taxRate: number = 19): number {
-  return (amount * taxRate) / 100;
+/**
+ * Formats percentage with isolation
+ */
+export function formatPercent(value: number | string | undefined | null): string {
+  if (value === undefined || value === null) return '0%';
+  const num = Number(value);
+  if (isNaN(num)) return '0%';
+  return `\u2067${num}%\u2069`;
 }

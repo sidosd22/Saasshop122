@@ -1,8 +1,8 @@
-.env.example
-.env.local
-.firebase/
 node_modules/
+build/
 dist/
+coverage/
 .DS_Store
 *.log
-functions/lib/
+.env*
+!.env.example

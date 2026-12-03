@@ -18,10 +18,20 @@ service firebase.storage {
       allow write: if request.auth != null && request.auth.uid == storeId;
     }
 
-    // Product images
+    // Product images (images only, max 5 MB)
     match /products/{productId}/{allPaths=**} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if request.auth != null
+        && request.resource.contentType.matches('image/.*')
+        && request.resource.size < 5 * 1024 * 1024;
+    }
+
+    // BaridiMob payment receipts uploaded during subscription (images or PDF, max 5 MB)
+    match /receipts/{fileName} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf')
+        && request.resource.size < 5 * 1024 * 1024;
     }
 
     // Payment proofs
