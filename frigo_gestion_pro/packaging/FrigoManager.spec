@@ -1,15 +1,21 @@
 # -*- mode: python ; coding: utf-8 -*-
+import os
 from PyInstaller.utils.hooks import collect_submodules
+
+# Paths are resolved from this spec file's folder (packaging/), so the build
+# works whatever the current working directory is.
+PROJECT_ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
+PACKAGE_PARENT = os.path.abspath(os.path.join(PROJECT_ROOT, ".."))
 
 hiddenimports = collect_submodules("frigo_gestion_pro.app")
 
 a = Analysis(
-    ["app/main.py"],
-    pathex=[".."],
+    [os.path.join(PROJECT_ROOT, "app", "main.py")],
+    pathex=[PACKAGE_PARENT],
     binaries=[],
     datas=[
-        ("app/i18n", "app/i18n"),
-        ("app/assets", "app/assets"),
+        (os.path.join(PROJECT_ROOT, "app", "i18n"), "app/i18n"),
+        (os.path.join(PROJECT_ROOT, "app", "assets"), "app/assets"),
     ],
     hiddenimports=hiddenimports,
     hookspath=[],
@@ -22,14 +28,21 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
+    exclude_binaries=True,
     name="FrigoManager",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=False,
     console=False,
-    icon="app/assets/frigo_manager.ico",
+    icon=os.path.join(PROJECT_ROOT, "app", "assets", "frigo_manager.ico"),
+)
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    name="FrigoManager",
 )
