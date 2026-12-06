@@ -481,8 +481,14 @@ def test_arabic_pdf_text_renders_without_libraqm(monkeypatch):
     from reportlab.lib.styles import ParagraphStyle
     from frigo_gestion_pro.app.reports import pdf_generator as pg
 
+    from PIL import features
+
     style = ParagraphStyle("t", fontSize=10, leading=14)
-    for raqm in (True, False):
+    modes = [False]
+    # The libraqm path can only run where Pillow was built with libraqm.
+    if features.check("raqm"):
+        modes.insert(0, True)
+    for raqm in modes:
         monkeypatch.setattr(pg, "_raqm_available", lambda value=raqm: value)
         flowable = pg._arabic_flowable("مرحبا بكم في فرع الاختبار", style)
         assert flowable is not None
