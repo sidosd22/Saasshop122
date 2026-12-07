@@ -88,7 +88,7 @@ class EmployeeDialog(QDialog):
         form.addRow(self.translator.translate_text("Fréquence Paie:"), self.cb_freq)
 
         self.txt_notes = QLineEdit()
-        self.txt_notes.setPlaceholderText("Notes...")
+        self.txt_notes.setPlaceholderText(self.translator.translate_text("Notes..."))
         form.addRow(self.translator.translate_text("Notes:"), self.txt_notes)
 
         layout.addLayout(form)
@@ -248,13 +248,13 @@ class EmployeesView(QWidget):
         self.table.setColumnCount(8)
         self.table.setHorizontalHeaderLabels([
             "ID",
-            "Nom & Prénom",
+            self.translator.translate_text("Nom & Prénom"),
             "Poste / Fonction",
-            "Téléphone",
+            self.translator.translate_text("Téléphone"),
             f"Salaire Base ({currency_label()})",
             "Avances en Cours (Dette)",
-            "Fréquence",
-            "Actions",
+            self.translator.translate_text("Fréquence"),
+            self.translator.translate_text("Actions"),
         ])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
@@ -365,7 +365,7 @@ class EmployeesView(QWidget):
 
                 reply = QMessageBox.question(
                     self,
-                    "Versement Effectué",
+                    self.translator.translate_text("Versement Effectué"),
                     f"Règlement de {format_currency(res['amount'])} enregistré avec succès !\nImprimer le bulletin / bon de caisse ?",
                     QMessageBox.Yes | QMessageBox.No,
                 )

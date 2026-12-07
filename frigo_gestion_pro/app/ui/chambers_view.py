@@ -46,11 +46,11 @@ class ChamberDialog(QDialog):
         form.setSpacing(8)
 
         self.txt_code = QLineEdit()
-        self.txt_code.setPlaceholderText("ex: CH-01")
+        self.txt_code.setPlaceholderText(self.translator.translate_text("ex: CH-01"))
         form.addRow(QLabel(self.translator.translate_text("Code / Identifiant *:")), self.txt_code)
 
         self.txt_name = QLineEdit()
-        self.txt_name.setPlaceholderText("ex: Chambre Pommes / Poires")
+        self.txt_name.setPlaceholderText(self.translator.translate_text("ex: Chambre Pommes / Poires"))
         form.addRow(QLabel(self.translator.translate_text("Désignation *:")), self.txt_name)
 
         self.spin_capacity = QDoubleSpinBox()
@@ -169,14 +169,14 @@ class ChambersView(QWidget):
         self.table = QTableWidget()
         self.table.setColumnCount(8)
         self.table.setHorizontalHeaderLabels([
-            "Code",
-            "Désignation",
-            "Capacité (kg)",
+            self.translator.translate_text("Code"),
+            self.translator.translate_text("Désignation"),
+            self.translator.translate_text("Capacité (kg)"),
             "Stock Actuel (kg)",
             "Taux d'Occupation",
             self.translator.translate_text("Plage Température"),
-            "Statut",
-            "Actions",
+            self.translator.translate_text("Statut"),
+            self.translator.translate_text("Actions"),
         ])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)

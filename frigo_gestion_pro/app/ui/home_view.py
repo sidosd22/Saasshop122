@@ -164,7 +164,7 @@ class HomeView(QWidget):
             self.lbl_app_brand.setPixmap(logo.scaled(300, 78, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         left_hero.addWidget(self.lbl_app_brand)
 
-        self.lbl_company = QLabel("Entreprise d'Entreposage Frigorifique & Logistique")
+        self.lbl_company = QLabel(self.translator.translate_text("Entreprise d'Entreposage Frigorifique & Logistique"))
         self.lbl_company.setStyleSheet("font-size: 14px; font-weight: 600; color: #FFFFFF;")
         left_hero.addWidget(self.lbl_company)
 
@@ -184,7 +184,7 @@ class HomeView(QWidget):
         badges_row = QHBoxLayout()
         badges_row.setSpacing(8)
 
-        self.lbl_version_badge = QLabel("v3.0 Enterprise")
+        self.lbl_version_badge = QLabel(self.translator.translate_text("v3.0 Enterprise"))
         self.lbl_version_badge.setStyleSheet("""
             background-color: #1E293B;
             color: #38BDF8;
@@ -195,7 +195,7 @@ class HomeView(QWidget):
             border: 1px solid #334155;
         """)
 
-        self.lbl_license_badge = QLabel("🟢 Licence Active")
+        self.lbl_license_badge = QLabel(self.translator.translate_text("🟢 Licence Active"))
         self.lbl_license_badge.setStyleSheet("""
             background-color: #064E3B;
             color: #34D399;
@@ -365,7 +365,7 @@ class HomeView(QWidget):
                     border: 1px solid #059669;
                 """)
             else:
-                self.lbl_license_badge.setText("🔒 Licence requise")
+                self.lbl_license_badge.setText(self.translator.translate_text("🔒 Licence requise"))
                 self.lbl_license_badge.setStyleSheet("""
                     background-color: #78350F;
                     color: #FDE047;

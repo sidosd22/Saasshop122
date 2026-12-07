@@ -48,7 +48,7 @@ class LoginDialog(QDialog):
         self.translator = get_translator()
         self.authenticated_user: Optional[User] = None
 
-        self.setWindowTitle("Frigo Manager - Connexion / تسجيل الدخول")
+        self.setWindowTitle(self.translator.translate_text("Frigo Manager - Connexion / تسجيل الدخول"))
         self.setWindowIcon(QIcon(asset_path("frigo_manager.ico")))
         self.setFixedSize(500, 600)
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
@@ -90,7 +90,7 @@ class LoginDialog(QDialog):
         self.btn_lang_fr.setFixedHeight(26)
         self.btn_lang_fr.clicked.connect(lambda: self._switch_language("fr"))
 
-        self.btn_lang_ar = QPushButton("العربية")
+        self.btn_lang_ar = QPushButton(self.translator.translate_text("العربية"))
         self.btn_lang_ar.setObjectName("btnSecondary")
         self.btn_lang_ar.setFixedSize(92, 34)
         self.btn_lang_ar.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
@@ -98,7 +98,7 @@ class LoginDialog(QDialog):
         self.btn_lang_ar.setStyleSheet("QPushButton#btnSecondary { background-color: #173A5B; color: #FFFFFF; border: 2px solid #45D6E2; border-radius: 7px; padding: 4px 10px; font-family: 'Segoe UI', 'Noto Sans Arabic'; font-size: 11px; font-weight: bold; } QPushButton#btnSecondary:hover { background-color: #235274; color: #FFFFFF; }")
         self.btn_lang_ar.clicked.connect(lambda: self._switch_language("ar"))
 
-        self.btn_lang_en = QPushButton("English")
+        self.btn_lang_en = QPushButton(self.translator.translate_text("English"))
         self.btn_lang_en.setObjectName("btnSecondary")
         self.btn_lang_en.setFixedHeight(26)
         self.btn_lang_en.clicked.connect(lambda: self._switch_language("en"))
@@ -131,7 +131,7 @@ class LoginDialog(QDialog):
         form.setSpacing(10)
 
         self.txt_username = QLineEdit()
-        self.txt_username.setPlaceholderText("ex: admin")
+        self.txt_username.setPlaceholderText(self.translator.translate_text("ex: admin"))
         form.addRow(self.translator.get("lbl_username") + ":", self.txt_username)
 
         self.txt_password = QLineEdit()
@@ -185,11 +185,11 @@ class LoginDialog(QDialog):
         form.addRow(self.translator.translate_text("Pays d'Implantation *:"), self.cb_setup_country)
 
         self.txt_setup_fullname = QLineEdit()
-        self.txt_setup_fullname.setPlaceholderText("ex: Mohammed Benali")
+        self.txt_setup_fullname.setPlaceholderText(self.translator.translate_text("ex: Mohammed Benali"))
         form.addRow(self.translator.get("lbl_full_name") + " *:", self.txt_setup_fullname)
 
         self.txt_setup_username = QLineEdit()
-        self.txt_setup_username.setPlaceholderText("ex: admin")
+        self.txt_setup_username.setPlaceholderText(self.translator.translate_text("ex: admin"))
         form.addRow(self.translator.get("lbl_username") + " *:", self.txt_setup_username)
 
         self.txt_setup_password = QLineEdit()
@@ -202,7 +202,7 @@ class LoginDialog(QDialog):
         form.addRow(self.translator.get("lbl_phone") + ":", self.txt_setup_phone)
 
         self.txt_setup_company = QLineEdit()
-        self.txt_setup_company.setPlaceholderText("SARL FRIGO LOGISTIQUE")
+        self.txt_setup_company.setPlaceholderText(self.translator.translate_text("SARL FRIGO LOGISTIQUE"))
         form.addRow(self.translator.get("lbl_company_name") + " *:", self.txt_setup_company)
 
         layout.addLayout(form)

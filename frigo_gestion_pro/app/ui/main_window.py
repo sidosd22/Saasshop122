@@ -95,7 +95,7 @@ class MainWindow(QMainWindow):
         self.backup_service = BackupService(self.db)
         self.license_service = LicenseService(self.db)
 
-        self.setWindowTitle("Frigo Manager — Cold Storage Management")
+        self.setWindowTitle(self.translator.translate_text("Frigo Manager — Cold Storage Management"))
         self.setWindowIcon(QIcon(asset_path("frigo_manager.ico")))
         fit_to_screen(self, 1280, 800, 1024, 680)
 
@@ -129,7 +129,7 @@ class MainWindow(QMainWindow):
         logo = QPixmap(asset_path("frigo_manager_logo_dark.png"))
         if not logo.isNull():
             self.lbl_title.setPixmap(logo.scaled(206, 70, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-        self.lbl_sub = QLabel("Cold Storage Management")
+        self.lbl_sub = QLabel(self.translator.translate_text("Cold Storage Management"))
         self.lbl_sub.setObjectName("appSubtitle")
         self.lbl_sub.setAlignment(Qt.AlignCenter)
         sidebar_layout.addWidget(self.lbl_title)
@@ -203,7 +203,7 @@ class MainWindow(QMainWindow):
 
         # Quick Language Toggle
         lang_h = QHBoxLayout()
-        btn_fr = QPushButton("FR")
+        btn_fr = QPushButton(self.translator.translate_text("FR"))
         self.btn_fr = btn_fr
         btn_fr.setObjectName("languageButton")
         btn_fr.setFixedSize(46, 30)
@@ -211,7 +211,7 @@ class MainWindow(QMainWindow):
         btn_fr.setStyleSheet("QPushButton#languageButton { background-color: #0B2947; color: #FFFFFF; border: 2px solid #45D6E2; border-radius: 6px; padding: 2px; font-size: 11px; font-weight: bold; } QPushButton#languageButton:hover { background-color: #167FC1; color: #FFFFFF; }")
         btn_fr.clicked.connect(lambda: self._switch_language("fr"))
 
-        btn_ar = QPushButton("عربي")
+        btn_ar = QPushButton(self.translator.translate_text("عربي"))
         self.btn_ar = btn_ar
         btn_ar.setObjectName("languageButton")
         btn_ar.setFixedSize(52, 30)
@@ -219,7 +219,7 @@ class MainWindow(QMainWindow):
         btn_ar.setStyleSheet("QPushButton#languageButton { background-color: #0B2947; color: #FFFFFF; border: 2px solid #45D6E2; border-radius: 6px; padding: 2px; font-size: 11px; font-weight: bold; } QPushButton#languageButton:hover { background-color: #167FC1; color: #FFFFFF; }")
         btn_ar.clicked.connect(lambda: self._switch_language("ar"))
 
-        btn_en = QPushButton("EN")
+        btn_en = QPushButton(self.translator.translate_text("EN"))
         self.btn_en = btn_en
         btn_en.setObjectName("languageButton")
         btn_en.setFixedSize(46, 30)

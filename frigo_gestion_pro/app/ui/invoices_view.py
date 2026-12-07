@@ -110,10 +110,10 @@ class InvoiceDialog(QDialog):
         self.tbl_items = QTableWidget()
         self.tbl_items.setColumnCount(4)
         self.tbl_items.setHorizontalHeaderLabels([
-            "Désignation Prestation",
-            "Quantité",
+            self.translator.translate_text("Désignation Prestation"),
+            self.translator.translate_text("Quantité"),
             f"Prix Unitaire HT ({self.settings_service.get_currency_code()})",
-            "Actions",
+            self.translator.translate_text("Actions"),
         ])
         self.tbl_items.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         self.tbl_items.horizontalHeader().setSectionResizeMode(1, QHeaderView.Fixed)
@@ -172,7 +172,7 @@ class InvoiceDialog(QDialog):
         sp_price.setStyleSheet("QDoubleSpinBox { background-color: #0B2947; color: #FFFFFF; border: 2px solid #347397; border-radius: 6px; padding: 5px 6px; font-size: 12px; } QDoubleSpinBox:focus { border-color: #45D6E2; }")
         self.tbl_items.setCellWidget(r, 2, sp_price)
 
-        btn_del = QPushButton("حذف")
+        btn_del = QPushButton(self.translator.translate_text("حذف"))
         btn_del.setObjectName("btnDanger")
         btn_del.setMinimumHeight(34)
         btn_del.setStyleSheet("QPushButton#btnDanger { background-color: #C94763; color: #FFFFFF; border: 2px solid #F0788A; border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: bold; } QPushButton#btnDanger:hover { background-color: #E05A72; }")
@@ -253,13 +253,13 @@ class InvoicesView(QWidget):
         self.table.setColumnCount(8)
         self.table.setHorizontalHeaderLabels([
             "N° Facture",
-            "Date Émission",
-            "Client",
+            self.translator.translate_text("Date Émission"),
+            self.translator.translate_text("Client"),
             f"Total HT ({self.settings_service.get_currency_code()})",
             f"Total TTC ({self.settings_service.get_currency_code()})",
             f"Payé ({self.settings_service.get_currency_code()})",
-            "Statut",
-            "Actions",
+            self.translator.translate_text("Statut"),
+            self.translator.translate_text("Actions"),
         ])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(7, QHeaderView.ResizeToContents)
@@ -290,7 +290,7 @@ class InvoicesView(QWidget):
                 st_item.setForeground(Qt.gray)
             self.table.setItem(row, 6, st_item)
 
-            btn_pdf = QPushButton("Imprimer Facture (PDF)")
+            btn_pdf = QPushButton(self.translator.translate_text("Imprimer Facture (PDF)"))
             btn_pdf.setObjectName("btnSecondary")
             btn_pdf.clicked.connect(lambda _, inv_num=inv.invoice_number: self._print_pdf(inv_num))
             self.table.setCellWidget(row, 7, btn_pdf)

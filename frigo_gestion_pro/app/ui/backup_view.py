@@ -60,12 +60,12 @@ class BackupView(QWidget):
         self.table = QTableWidget()
         self.table.setColumnCount(6)
         self.table.setHorizontalHeaderLabels([
-            "Date & Heure",
-            "Nom du Fichier",
+            self.translator.translate_text("Date & Heure"),
+            self.translator.translate_text("Nom du Fichier"),
             "Taille",
             "Empreinte SHA-256",
-            "Opérateur",
-            "Actions",
+            self.translator.translate_text("Opérateur"),
+            self.translator.translate_text("Actions"),
         ])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeToContents)
@@ -86,7 +86,7 @@ class BackupView(QWidget):
             self.table.setItem(row, 3, QTableWidgetItem(rec.checksum_sha256[:16] + "..."))
             self.table.setItem(row, 4, QTableWidgetItem(rec.created_by))
 
-            btn_rest = QPushButton("Restaurer")
+            btn_rest = QPushButton(self.translator.translate_text("Restaurer"))
             btn_rest.setObjectName("btnDanger")
             btn_rest.clicked.connect(lambda _, fp=rec.file_path: self._restore_specific_file(fp))
             self.table.setCellWidget(row, 5, btn_rest)
@@ -97,7 +97,7 @@ class BackupView(QWidget):
             self.refresh_data()
             QMessageBox.information(
                 self,
-                "Sauvegarde Réussie",
+                self.translator.translate_text("Sauvegarde Réussie"),
                 f"Copie de sécurité créée avec succès !\nFichier: {record.filename}\nEmpreinte SHA-256: {record.checksum_sha256[:16]}...",
             )
         except Exception as err:
@@ -120,8 +120,8 @@ class BackupView(QWidget):
                 self.backup_service.restore_backup(p, operator_username="ADMIN")
                 QMessageBox.information(
                     self,
-                    "Restauration Terminée",
-                    "La base de données a été restaurée avec succès.\nL'application va se rafraîchir.",
+                    self.translator.translate_text("Restauration Terminée"),
+                    self.translator.translate_text("La base de données a été restaurée avec succès.\nL'application va se rafraîchir."),
                 )
                 self.refresh_data()
             except Exception as err:

@@ -760,3 +760,35 @@ _LITERAL_OVERRIDES.update({
     "Français": {"ar": "الفرنسية", "en": "French"},
     "Enregistrer le paiement du solde client": {"ar": "تسجيل دفعة رصيد العميل", "en": "Record customer balance payment"},
 })
+
+
+# Dialog labels found by rendering every dialog in AR and EN.
+_LITERAL_OVERRIDES.update({
+    "Chambre Froide": {"ar": "الغرفة المبردة", "en": "Cold Chamber"},
+    "Poids Brut (kg) *": {"ar": "الوزن الإجمالي (كغ) *", "en": "Gross weight (kg) *"},
+    "Produit": {"ar": "المنتج", "en": "Product"},
+    "Unité de Tarification": {"ar": "وحدة التسعير", "en": "Pricing unit"},
+    "Chambre": {"ar": "الغرفة", "en": "Chamber"},
+    "Date Entrée": {"ar": "تاريخ الدخول", "en": "Entry date"},
+    "Frais Estimés": {"ar": "الرسوم التقديرية", "en": "Estimated fees"},
+    "N° Lot": {"ar": "رقم الدفعة", "en": "Lot No."},
+    "Sortie Poids (kg) *": {"ar": "وزن الإخراج (كغ) *", "en": "Exit weight (kg) *"},
+    "Sélection": {"ar": "الاختيار", "en": "Selection"},
+    "Désignation Prestation": {"ar": "بيان الخدمة", "en": "Service description"},
+    "Quantité": {"ar": "الكمية", "en": "Quantity"},
+})
+
+
+# Country tax disclaimers shown under the tax settings (stored raw, shown translated).
+_LITERAL_OVERRIDES.update({
+    "Taux indicatif de 19% (ou 9% / exonéré selon régime agricole/frigorifique). À vérifier localement.": {"ar": "نسبة إرشادية 19% (أو 9% / معفى حسب النظام الفلاحي أو التبريد). يجب التحقق محلياً.", "en": "Indicative rate 19% (or 9% / exempt depending on the agricultural or cold-storage regime). Verify locally."},
+    "Taux normal indicatif de 20% (ou 10% / 14% selon prestation). À vérifier localement avec votre comptable agréé.": {"ar": "النسبة العادية الإرشادية 20% (أو 10% / 14% حسب الخدمة). يجب التحقق محلياً مع محاسبك المعتمد.", "en": "Indicative standard rate 20% (or 10% / 14% depending on the service). Verify locally with your certified accountant."},
+    "Taux standard indicatif de 16%. À vérifier selon le Code Général des Impôts mauritanien.": {"ar": "النسبة القياسية الإرشادية 16%. يجب التحقق حسب المدونة العامة للضرائب الموريتانية.", "en": "Indicative standard rate 16%. Verify against the Mauritanian General Tax Code."},
+    "Taux normal indicatif de 18% (UEMOA). À vérifier localement selon le régime fiscal applicable.": {"ar": "النسبة العادية الإرشادية 18% (الاتحاد النقدي لغرب أفريقيا). يجب التحقق محلياً حسب النظام الضريبي المطبق.", "en": "Indicative standard rate 18% (WAEMU/UEMOA). Verify locally according to the applicable tax regime."},
+    "Taux standard indicatif de 18% (UEMOA). À vérifier auprès de la Direction Générale des Impôts (DGI).": {"ar": "النسبة القياسية الإرشادية 18% (الاتحاد النقدي لغرب أفريقيا). يجب التحقق لدى المديرية العامة للضرائب.", "en": "Indicative standard rate 18% (WAEMU/UEMOA). Verify with the General Directorate of Taxes (DGI)."},
+    "Taux légal indicatif de 19.25% (17.5% TVA + 10% CAC). À vérifier selon le Code Général des Impôts camerounais.": {"ar": "النسبة القانونية الإرشادية 19.25% (17.5% ضريبة القيمة المضافة + 10% CAC). يجب التحقق حسب المدونة العامة للضرائب الكاميرونية.", "en": "Indicative legal rate 19.25% (17.5% VAT + 10% CAC). Verify against the Cameroonian General Tax Code."},
+    "Taux général standard indicatif de 14% (مصلحة الضرائب المصرية ETA). À vérifier localement.": {"ar": "النسبة العامة القياسية الإرشادية 14% (مصلحة الضرائب المصرية ETA). يجب التحقق محلياً.", "en": "Indicative general standard rate 14% (Egyptian Tax Authority ETA). Verify locally."},
+    "Taux standard indicatif de 15% (هيئة الزكاة والضريبة والجمارك ZATCA). À vérifier localement.": {"ar": "النسبة القياسية الإرشادية 15% (هيئة الزكاة والضريبة والجمارك ZATCA). يجب التحقق محلياً.", "en": "Indicative standard rate 15% (ZATCA). Verify locally."},
+    "Taux fiscal indicatif non préconfiguré. Le régime fiscal libyen doit être vérifié localement avant facturation.": {"ar": "النسبة الضريبية الإرشادية غير مُعدّة مسبقاً. يجب التحقق من النظام الضريبي الليبي محلياً قبل الفوترة.", "en": "Indicative tax rate not preconfigured. The Libyan tax regime must be verified locally before invoicing."},
+    "Taux indicatif standard. Règle fiscale locale à vérifier impérativement selon le régime et la loi de finances en vigueur.": {"ar": "نسبة مرجعية قياسية. يجب التحقق من القاعدة الضريبية المحلية حسب النظام وقانون المالية السارية.", "en": "Standard reference rate. Verify the local tax rule against the applicable regime and finance law."},
+})

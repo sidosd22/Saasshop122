@@ -65,7 +65,7 @@ class PaymentDialog(QDialog):
         self.cb_customer.currentIndexChanged.connect(self._on_customer_changed)
         for c in self.customer_service.get_all_customers():
             self.cb_customer.addItem(c.name, c.id)
-        form.addRow("Client *:", self.cb_customer)
+        form.addRow(self.translator.translate_text("Client *:"), self.cb_customer)
 
         # Invoice Link
         self.cb_invoice = QComboBox()
@@ -98,12 +98,12 @@ class PaymentDialog(QDialog):
         form.addRow(self.translator.translate_text("N° Pièce / Référence:"), self.txt_ref)
 
         self.txt_bank = QLineEdit()
-        self.txt_bank.setPlaceholderText("ex: BNA, CPA, BEA, CCP...")
-        form.addRow("Banque Émettrice:", self.txt_bank)
+        self.txt_bank.setPlaceholderText(self.translator.translate_text("ex: BNA, CPA, BEA, CCP..."))
+        form.addRow(self.translator.translate_text("Banque Émettrice:"), self.txt_bank)
 
         self.txt_notes = QLineEdit()
         self.txt_notes.setPlaceholderText(self.translator.translate_text("Remarques éventuelles..."))
-        form.addRow("Notes:", self.txt_notes)
+        form.addRow(self.translator.translate_text("Notes:"), self.txt_notes)
 
         layout.addLayout(form)
 
@@ -210,14 +210,14 @@ class PaymentsView(QWidget):
         self.table = QTableWidget()
         self.table.setColumnCount(8)
         self.table.setHorizontalHeaderLabels([
-            "N° Reçu",
-            "Date",
-            "Client",
+            self.translator.translate_text("N° Reçu"),
+            self.translator.translate_text("Date"),
+            self.translator.translate_text("Client"),
             f"Montant ({self.settings_service.get_currency_code()})",
             "Mode de Paiement",
-            "N° Pièce / Réf",
-            "Facture Liée",
-            "Actions",
+            self.translator.translate_text("N° Pièce / Réf"),
+            self.translator.translate_text("Facture Liée"),
+            self.translator.translate_text("Actions"),
         ])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(7, QHeaderView.ResizeToContents)
@@ -271,7 +271,7 @@ class PaymentsView(QWidget):
                 self.refresh_data()
                 reply = QMessageBox.question(
                     self,
-                    "Paiement Enregistré",
+                    self.translator.translate_text("Paiement Enregistré"),
                     f"Reçu de versement #{payment.payment_number} ({format_currency(payment.amount)}) validé !\nImprimer le reçu PDF ?",
                     QMessageBox.Yes | QMessageBox.No,
                 )
@@ -287,7 +287,7 @@ class PaymentsView(QWidget):
 
         out_path, _ = QFileDialog.getSaveFileName(
             self,
-            "Enregistrer Reçu de Paiement PDF",
+            self.translator.translate_text("Enregistrer Reçu de Paiement PDF"),
             os.path.join(str(APP_PATHS.exports_dir), f"{payment.payment_number}.pdf"),
             "PDF Files (*.pdf)",
         )

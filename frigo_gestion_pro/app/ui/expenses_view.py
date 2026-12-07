@@ -54,7 +54,7 @@ class ExpenseDialog(QDialog):
         self.sp_amount.setDecimals(2)
         self.sp_amount.setSuffix(f" {currency_label()}")
         self.sp_amount.setValue(5000.0)
-        form.addRow("Montant *:", self.sp_amount)
+        form.addRow(self.translator.translate_text("Montant *:"), self.sp_amount)
 
         self.dt_date = QDateEdit()
         self.dt_date.setCalendarPopup(True)
@@ -63,7 +63,7 @@ class ExpenseDialog(QDialog):
 
         self.txt_desc = QLineEdit()
         self.txt_desc.setPlaceholderText(self.translator.translate_text("ex: Facture Sonelgaz Électricité Février"))
-        form.addRow("Motif / Description *:", self.txt_desc)
+        form.addRow(self.translator.translate_text("Motif / Description *:"), self.txt_desc)
 
         self.txt_recipient = QLineEdit()
         self.txt_recipient.setPlaceholderText(self.translator.translate_text("Bénéficiaire / Fournisseur"))
@@ -152,14 +152,14 @@ class ExpensesView(QWidget):
         self.table = QTableWidget()
         self.table.setColumnCount(8)
         self.table.setHorizontalHeaderLabels([
-            "N° Dépense",
-            "Date",
-            "Catégorie",
-            "Description",
-            "Bénéficiaire",
+            self.translator.translate_text("N° Dépense"),
+            self.translator.translate_text("Date"),
+            self.translator.translate_text("Catégorie"),
+            self.translator.translate_text("Description"),
+            self.translator.translate_text("Bénéficiaire"),
             f"Montant ({currency_label()})",
             "Mode",
-            "Actions",
+            self.translator.translate_text("Actions"),
         ])
         table_header = self.table.horizontalHeader()
         table_header.setSectionResizeMode(QHeaderView.Interactive)

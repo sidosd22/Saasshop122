@@ -68,7 +68,7 @@ class LicenseView(QWidget):
         self.txt_machine_id.setStyleSheet("font-family: monospace; font-size: 13px; font-weight: bold; color: #FFFFFF; background-color: #0B2947; border: 2px solid #45D6E2; border-radius: 7px; padding: 8px 10px;")
         hw_row.addWidget(self.txt_machine_id)
 
-        btn_copy = QPushButton("Copier Empreinte")
+        btn_copy = QPushButton(self.translator.translate_text("Copier Empreinte"))
         btn_copy.setObjectName("btnSecondary")
         btn_copy.clicked.connect(self._copy_machine_id)
         hw_row.addWidget(btn_copy)
@@ -83,16 +83,16 @@ class LicenseView(QWidget):
 
         self.lbl_status = QLabel(self.translator.translate_text("Vérification en cours..."))
         self.lbl_status.setStyleSheet("font-size: 14px; font-weight: bold;")
-        gs_form.addRow("Statut:", self.lbl_status)
+        gs_form.addRow(self.translator.translate_text("Statut:"), self.lbl_status)
 
         self.lbl_edition = QLabel("-")
-        gs_form.addRow("Édition:", self.lbl_edition)
+        gs_form.addRow(self.translator.translate_text("Édition:"), self.lbl_edition)
 
         self.lbl_client = QLabel("-")
-        gs_form.addRow("Titulaire / Entreprise:", self.lbl_client)
+        gs_form.addRow(self.translator.translate_text("Titulaire / Entreprise:"), self.lbl_client)
 
         self.lbl_expires = QLabel("-")
-        gs_form.addRow("Date d'Expiration:", self.lbl_expires)
+        gs_form.addRow(self.translator.translate_text("Date d'Expiration:"), self.lbl_expires)
 
         self.lbl_remaining = QLabel("-")
         gs_form.addRow(self.translator.translate_text("Durée restante:"), self.lbl_remaining)
@@ -107,7 +107,7 @@ class LicenseView(QWidget):
         ga_l.addWidget(QLabel(self.translator.translate_text("Collez le bloc cryptographique complet de votre clé de licence ci-dessous :")))
 
         self.txt_license_key = QTextEdit()
-        self.txt_license_key.setPlaceholderText("FRIGO-LIC-eyJjdXN0b21lcl9uYW1lIjoiLi4u...")
+        self.txt_license_key.setPlaceholderText(self.translator.translate_text("FRIGO-LIC-eyJjdXN0b21lcl9uYW1lIjoiLi4u..."))
         self.txt_license_key.setFixedHeight(90)
         self.txt_license_key.setStyleSheet("font-family: monospace; font-size: 12px; color: #FFFFFF; background-color: #0B2947; border: 2px solid #45D6E2; border-radius: 7px; padding: 8px 10px;")
         ga_l.addWidget(self.txt_license_key)

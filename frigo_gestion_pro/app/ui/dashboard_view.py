@@ -127,12 +127,12 @@ class DashboardView(QWidget):
         self.tbl_batches = QTableWidget()
         self.tbl_batches.setColumnCount(7)
         self.tbl_batches.setHorizontalHeaderLabels([
-            "N° Lot",
-            "Client",
-            "Produit",
-            "Chambre",
-            "Date Entrée",
-            "Poids Restant (kg)",
+            self.translator.translate_text("N° Lot"),
+            self.translator.translate_text("Client"),
+            self.translator.translate_text("Produit"),
+            self.translator.translate_text("Chambre"),
+            self.translator.translate_text("Date Entrée"),
+            self.translator.translate_text("Poids Restant (kg)"),
             "Caisses",
         ])
         self.tbl_batches.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)

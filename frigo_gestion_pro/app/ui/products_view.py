@@ -68,12 +68,12 @@ class ProductDialog(QDialog):
         form.addRow(self.translator.translate_text("Tarif Unitaire par Défaut:"), self.spin_price)
 
         self.cb_unit = QComboBox()
-        self.cb_unit.addItem("Par Kg / Jour (PER_KG_DAY)", "PER_KG_DAY")
-        self.cb_unit.addItem("Par Caisse / Jour (PER_BOX_DAY)", "PER_BOX_DAY")
-        self.cb_unit.addItem("Par Kg / Mois (PER_KG_MONTH)", "PER_KG_MONTH")
-        self.cb_unit.addItem("Par Caisse / Mois (PER_BOX_MONTH)", "PER_BOX_MONTH")
-        self.cb_unit.addItem("Forfait Fixe par Kg (FLAT_KG)", "FLAT_KG")
-        self.cb_unit.addItem("Forfait Fixe par Caisse (FLAT_BOX)", "FLAT_BOX")
+        self.cb_unit.addItem(self.translator.translate_text("Par Kg / Jour (PER_KG_DAY)"), "PER_KG_DAY")
+        self.cb_unit.addItem(self.translator.translate_text("Par Caisse / Jour (PER_BOX_DAY)"), "PER_BOX_DAY")
+        self.cb_unit.addItem(self.translator.translate_text("Par Kg / Mois (PER_KG_MONTH)"), "PER_KG_MONTH")
+        self.cb_unit.addItem(self.translator.translate_text("Par Caisse / Mois (PER_BOX_MONTH)"), "PER_BOX_MONTH")
+        self.cb_unit.addItem(self.translator.translate_text("Forfait Fixe par Kg (FLAT_KG)"), "FLAT_KG")
+        self.cb_unit.addItem(self.translator.translate_text("Forfait Fixe par Caisse (FLAT_BOX)"), "FLAT_BOX")
         form.addRow(self.translator.translate_text("Unité de Tarification:"), self.cb_unit)
 
         self.spin_temp = QDoubleSpinBox()

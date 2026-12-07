@@ -51,7 +51,7 @@ class CustomerDialog(QDialog):
         form.setSpacing(8)
 
         self.txt_name = QLineEdit()
-        self.txt_name.setPlaceholderText("Nom ou Raison Sociale")
+        self.txt_name.setPlaceholderText(self.translator.translate_text("Nom ou Raison Sociale"))
         form.addRow(self.translator.translate_text("Nom / Raison Sociale *:"), self.txt_name)
 
         self.txt_phone = QLineEdit()
@@ -59,11 +59,11 @@ class CustomerDialog(QDialog):
         form.addRow(self.translator.translate_text("Téléphone:"), self.txt_phone)
 
         self.txt_company = QLineEdit()
-        self.txt_company.setPlaceholderText("Nom Entreprise / Établissement")
+        self.txt_company.setPlaceholderText(self.translator.translate_text("Nom Entreprise / Établissement"))
         form.addRow(self.translator.translate_text("Entreprise:"), self.txt_company)
 
         self.txt_nif = QLineEdit()
-        self.txt_nif.setPlaceholderText("NIF / RC / Identifiant fiscal")
+        self.txt_nif.setPlaceholderText(self.translator.translate_text("NIF / RC / Identifiant fiscal"))
         form.addRow(self.translator.translate_text("NIF / RC:"), self.txt_nif)
 
         self.txt_address = QLineEdit()
@@ -71,7 +71,7 @@ class CustomerDialog(QDialog):
         form.addRow(self.translator.translate_text("Adresse:"), self.txt_address)
 
         self.txt_email = QLineEdit()
-        self.txt_email.setPlaceholderText("email@domaine.com")
+        self.txt_email.setPlaceholderText(self.translator.translate_text("email@domaine.com"))
         form.addRow(self.translator.translate_text("Email:"), self.txt_email)
 
         self.txt_notes = QLineEdit()
@@ -185,12 +185,12 @@ class CustomersView(QWidget):
         self.table.setColumnCount(7)
         self.table.setHorizontalHeaderLabels([
             "ID",
-            "Nom / Raison Sociale",
-            "Téléphone",
+            self.translator.translate_text("Nom / Raison Sociale"),
+            self.translator.translate_text("Téléphone"),
             "Entreprise",
             "NIF / RC",
             f"Solde Dû ({self.settings_service.get_currency_code()})",
-            "Actions",
+            self.translator.translate_text("Actions"),
         ])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)

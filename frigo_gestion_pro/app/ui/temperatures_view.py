@@ -46,7 +46,7 @@ class TemperatureRecordDialog(QDialog):
         self.cb_chamb = QComboBox()
         for ch in self.chamber_service.get_all_chambers():
             self.cb_chamb.addItem(f"{ch.code} ({ch.name})", ch.id)
-        form.addRow("Chambre Froide *:", self.cb_chamb)
+        form.addRow(self.translator.translate_text("Chambre Froide *:"), self.cb_chamb)
 
         self.sp_temp = QDoubleSpinBox()
         self.sp_temp.setRange(-30.0, 40.0)
@@ -64,7 +64,7 @@ class TemperatureRecordDialog(QDialog):
 
         self.txt_notes = QLineEdit()
         self.txt_notes.setPlaceholderText(self.translator.translate_text("Remarques éventuelles..."))
-        form.addRow("Notes:", self.txt_notes)
+        form.addRow(self.translator.translate_text("Notes:"), self.txt_notes)
 
         layout.addLayout(form)
 
@@ -134,10 +134,10 @@ class TemperaturesView(QWidget):
         self.table.setColumnCount(6)
         self.table.setHorizontalHeaderLabels([
             "Horodatage",
-            "Chambre",
-            "Température (°C)",
-            "Hygrométrie (%)",
-            "Opérateur",
+            self.translator.translate_text("Chambre"),
+            self.translator.translate_text("Température (°C)"),
+            self.translator.translate_text("Hygrométrie (%)"),
+            self.translator.translate_text("Opérateur"),
             "Remarques / Alertes",
         ])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)

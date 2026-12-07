@@ -74,7 +74,7 @@ class StorageView(QWidget):
         filter_layout.setSpacing(10)
 
         self.txt_search = QLineEdit()
-        self.txt_search.setPlaceholderText("Rechercher lot, client ou produit...")
+        self.txt_search.setPlaceholderText(self.translator.translate_text("Rechercher lot, client ou produit..."))
         self.txt_search.textChanged.connect(self._apply_filters)
         filter_layout.addWidget(self.txt_search)
 
@@ -89,15 +89,15 @@ class StorageView(QWidget):
         self.table = QTableWidget()
         self.table.setColumnCount(9)
         self.table.setHorizontalHeaderLabels([
-            "N° Lot",
-            "Déposant / Client",
-            "Produit",
-            "Chambre",
-            "Date Entrée",
-            "Poids Initial",
-            "Poids Restant",
+            self.translator.translate_text("N° Lot"),
+            self.translator.translate_text("Déposant / Client"),
+            self.translator.translate_text("Produit"),
+            self.translator.translate_text("Chambre"),
+            self.translator.translate_text("Date Entrée"),
+            self.translator.translate_text("Poids Initial"),
+            self.translator.translate_text("Poids Restant"),
             "Caisses Restantes",
-            "Statut",
+            self.translator.translate_text("Statut"),
         ])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)

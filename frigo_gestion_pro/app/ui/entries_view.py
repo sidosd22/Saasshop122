@@ -97,7 +97,7 @@ class EntryShipmentDialog(QDialog):
         v_box = QVBoxLayout()
         v_box.addWidget(QLabel(self.translator.translate_text("Chauffeur / Véhicule:")))
         self.txt_vehicle = QLineEdit()
-        self.txt_vehicle.setPlaceholderText("Nom chauffeur - Matricule")
+        self.txt_vehicle.setPlaceholderText(self.translator.translate_text("Nom chauffeur - Matricule"))
         v_box.addWidget(self.txt_vehicle)
         i_layout.addLayout(v_box)
 
@@ -125,15 +125,15 @@ class EntryShipmentDialog(QDialog):
             "QPushButton { font-size: 11pt; min-height: 34px; padding: 4px 10px; }"
         )
         self.tbl_items.setHorizontalHeaderLabels([
-            "Produit",
-            "Chambre Froide",
-            "Poids Brut (kg) *",
+            self.translator.translate_text("Produit"),
+            self.translator.translate_text("Chambre Froide"),
+            self.translator.translate_text("Poids Brut (kg) *"),
             "Nombre Caisses",
             "Nombre Palettes",
             "Freinte (%)",
             f"Tarif ({currency_label()})",
-            "Unité de Tarification",
-            "Actions",
+            self.translator.translate_text("Unité de Tarification"),
+            self.translator.translate_text("Actions"),
         ])
         header = self.tbl_items.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.Interactive)
@@ -227,7 +227,7 @@ class EntryShipmentDialog(QDialog):
         self.tbl_items.setCellWidget(row, 7, cb_unit)
 
         # Delete row button
-        btn_del = QPushButton("X")
+        btn_del = QPushButton(self.translator.translate_text("X"))
         btn_del.setObjectName("btnDanger")
         btn_del.clicked.connect(lambda _, r=row: self.tbl_items.removeRow(self.tbl_items.currentRow()))
         self.tbl_items.setCellWidget(row, 8, btn_del)
@@ -326,13 +326,13 @@ class EntriesView(QWidget):
         self.table = QTableWidget()
         self.table.setColumnCount(7)
         self.table.setHorizontalHeaderLabels([
-            "N° Bon d'Entrée",
-            "Date",
-            "Client / Déposant",
-            "Poids Total (kg)",
-            "Total Caisses",
+            self.translator.translate_text("N° Bon d'Entrée"),
+            self.translator.translate_text("Date"),
+            self.translator.translate_text("Client / Déposant"),
+            self.translator.translate_text("Poids Total (kg)"),
+            self.translator.translate_text("Total Caisses"),
             "Matricule / Chauffeur",
-            "Actions",
+            self.translator.translate_text("Actions"),
         ])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(6, QHeaderView.ResizeToContents)
@@ -353,7 +353,7 @@ class EntriesView(QWidget):
             self.table.setItem(row, 4, QTableWidgetItem(str(s.total_box_count)))
             self.table.setItem(row, 5, QTableWidgetItem(s.vehicle_plate or "-"))
 
-            btn_pdf = QPushButton("Imprimer PDF")
+            btn_pdf = QPushButton(self.translator.translate_text("Imprimer PDF"))
             btn_pdf.setObjectName("btnSecondary")
             btn_pdf.clicked.connect(lambda _, sn=s.shipment_number: self._print_pdf(sn))
             self.table.setCellWidget(row, 6, btn_pdf)
@@ -380,7 +380,7 @@ class EntriesView(QWidget):
                 # Offer to print PDF
                 reply = QMessageBox.question(
                     self,
-                    "Succès",
+                    self.translator.translate_text("Succès"),
                     f"Bon d'Entrée {shipment.shipment_number} enregistré avec succès !\nSouhaitez-vous imprimer / exporter le PDF ?",
                     QMessageBox.Yes | QMessageBox.No,
                 )
@@ -396,7 +396,7 @@ class EntriesView(QWidget):
 
         out_path, _ = QFileDialog.getSaveFileName(
             self,
-            "Enregistrer Bon d'Entrée PDF",
+            self.translator.translate_text("Enregistrer Bon d'Entrée PDF"),
             os.path.join(str(APP_PATHS.exports_dir), f"{shipment_number}.pdf"),
             "PDF Files (*.pdf)",
         )

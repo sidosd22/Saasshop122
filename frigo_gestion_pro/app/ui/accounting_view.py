@@ -52,7 +52,7 @@ class AccountingView(QWidget):
             title=self.translator.get("menu_accounting", "Comptabilité"),
             subtitle=self.translator.get(
                 "accounting_subtitle",
-                "Bilan financier d'exploitation, chiffre d'affaires, charges et résultat net",
+                self.translator.translate_text("Bilan financier d'exploitation, chiffre d'affaires, charges et résultat net"),
             ),
         )
         layout.addWidget(self.header)

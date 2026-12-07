@@ -96,7 +96,7 @@ class ExitShipmentDialog(QDialog):
         v_box = QVBoxLayout()
         v_box.addWidget(QLabel(self.translator.translate_text("Chauffeur / Véhicule:")))
         self.txt_vehicle = QLineEdit()
-        self.txt_vehicle.setPlaceholderText("Nom chauffeur - Matricule")
+        self.txt_vehicle.setPlaceholderText(self.translator.translate_text("Nom chauffeur - Matricule"))
         v_box.addWidget(self.txt_vehicle)
         i_layout.addLayout(v_box)
 
@@ -108,16 +108,16 @@ class ExitShipmentDialog(QDialog):
         self.tbl_batches = QTableWidget()
         self.tbl_batches.setColumnCount(10)
         self.tbl_batches.setHorizontalHeaderLabels([
-            "Sélection",
-            "N° Lot",
-            "Produit",
-            "Chambre",
-            "Date Entrée",
+            self.translator.translate_text("Sélection"),
+            self.translator.translate_text("N° Lot"),
+            self.translator.translate_text("Produit"),
+            self.translator.translate_text("Chambre"),
+            self.translator.translate_text("Date Entrée"),
             "Stock Dispo (kg)",
-            "Sortie Poids (kg) *",
-            "Sortie Caisses",
-            "Sortie Palettes",
-            "Frais Estimés",
+            self.translator.translate_text("Sortie Poids (kg) *"),
+            self.translator.translate_text("Sortie Caisses"),
+            self.translator.translate_text("Sortie Palettes"),
+            self.translator.translate_text("Frais Estimés"),
         ])
         header = self.tbl_batches.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.Interactive)
@@ -134,9 +134,9 @@ class ExitShipmentDialog(QDialog):
         sum_frame = QFrame()
         sum_frame.setObjectName("cardContainer")
         s_layout = QHBoxLayout(sum_frame)
-        self.lbl_sum_weight = QLabel("Poids Brut: 0 kg")
-        self.lbl_sum_freinte = QLabel("Freinte: 0 kg")
-        self.lbl_sum_net = QLabel("Poids Net: 0 kg")
+        self.lbl_sum_weight = QLabel(self.translator.translate_text("Poids Brut: 0 kg"))
+        self.lbl_sum_freinte = QLabel(self.translator.translate_text("Freinte: 0 kg"))
+        self.lbl_sum_net = QLabel(self.translator.translate_text("Poids Net: 0 kg"))
         self.lbl_sum_fee = QLabel(f"Total Prestations: 0.00 {currency_label()}")
         for label in (self.lbl_sum_weight, self.lbl_sum_freinte, self.lbl_sum_net):
             label.setStyleSheet("font-size: 12pt; font-weight: 600; color: #EAF6FF;")
@@ -151,7 +151,7 @@ class ExitShipmentDialog(QDialog):
 
         # Notes
         self.txt_notes = QLineEdit()
-        self.txt_notes.setPlaceholderText("Notes / Remarques...")
+        self.txt_notes.setPlaceholderText(self.translator.translate_text("Notes / Remarques..."))
         layout.addWidget(self.txt_notes)
 
         # Buttons
@@ -187,7 +187,7 @@ class ExitShipmentDialog(QDialog):
         self.tbl_batches.setRowCount(len(active_batches))
         for row, b in enumerate(active_batches):
             # 0: Checkbox
-            chk = QPushButton("Sortir")
+            chk = QPushButton(self.translator.translate_text("Sortir"))
             chk.setObjectName("btnSecondary")
             chk.setCheckable(True)
             chk.setMinimumWidth(105)
@@ -364,14 +364,14 @@ class ExitsView(QWidget):
         self.table = QTableWidget()
         self.table.setColumnCount(8)
         self.table.setHorizontalHeaderLabels([
-            "N° Bon de Sortie",
-            "Date",
-            "Client / Déposant",
-            "Poids Brut (kg)",
+            self.translator.translate_text("N° Bon de Sortie"),
+            self.translator.translate_text("Date"),
+            self.translator.translate_text("Client / Déposant"),
+            self.translator.translate_text("Poids Brut (kg)"),
             "Freinte (kg)",
-            "Poids Net (kg)",
+            self.translator.translate_text("Poids Net (kg)"),
             f"Montant ({currency_label()})",
-            "Actions",
+            self.translator.translate_text("Actions"),
         ])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(7, QHeaderView.ResizeToContents)
@@ -398,7 +398,7 @@ class ExitsView(QWidget):
             act_l.setContentsMargins(4, 2, 4, 2)
             act_l.setSpacing(4)
 
-            btn_pdf = QPushButton("Imprimer PDF")
+            btn_pdf = QPushButton(self.translator.translate_text("Imprimer PDF"))
             btn_pdf.setObjectName("btnSecondary")
             btn_pdf.clicked.connect(lambda _, sn=s.shipment_number: self._print_pdf(sn))
 
@@ -432,7 +432,7 @@ class ExitsView(QWidget):
                 # Prompt for invoice generation
                 reply = QMessageBox.question(
                     self,
-                    "Sortie Enregistrée",
+                    self.translator.translate_text("Sortie Enregistrée"),
                     f"Bon de Sortie {shipment.shipment_number} validé avec succès !\nMontant total calculé : {format_currency(shipment.calculated_fee)}\n\nSouhaitez-vous générer automatiquement la facture commerciale correspondante ?",
                     QMessageBox.Yes | QMessageBox.No,
                 )
@@ -448,7 +448,7 @@ class ExitsView(QWidget):
             inv = self.invoice_service.create_invoice_from_exit_shipment(shipment_id)
             QMessageBox.information(
                 self,
-                "Facture Générée",
+                self.translator.translate_text("Facture Générée"),
                 f"Facture #{inv.invoice_number} ({format_currency(inv.total_amount)} TTC) générée avec succès !",
             )
         except Exception as err:
@@ -461,7 +461,7 @@ class ExitsView(QWidget):
 
         out_path, _ = QFileDialog.getSaveFileName(
             self,
-            "Enregistrer Bon de Sortie PDF",
+            self.translator.translate_text("Enregistrer Bon de Sortie PDF"),
             os.path.join(str(APP_PATHS.exports_dir), f"{shipment_number}.pdf"),
             "PDF Files (*.pdf)",
         )
