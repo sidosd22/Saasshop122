@@ -38,6 +38,9 @@ from frigo_gestion_pro.app.ui.widgets.header import PageHeader
 from frigo_gestion_pro.app.utils.helpers import format_currency, currency_label, format_weight
 
 
+from frigo_gestion_pro.app.ui.screen_fit import fit_to_screen
+
+
 class ExitShipmentDialog(QDialog):
     """Wizard for stock withdrawal, automated freinte calculation, and storage fee valuation."""
 
@@ -55,8 +58,7 @@ class ExitShipmentDialog(QDialog):
         self.settings_service = settings_service
 
         self.setWindowTitle(self.translator.translate_text("Nouveau Bon de Sortie / وصل خروج جديد"))
-        self.resize(1250, 720)
-        self.setMinimumSize(1100, 680)
+        fit_to_screen(self, 1250, 720, 1100, 680)
 
         self._setup_ui()
 

@@ -59,6 +59,9 @@ from frigo_gestion_pro.app.utils.logger import logger
 from frigo_gestion_pro.app.utils.assets import asset_path
 
 
+from frigo_gestion_pro.app.ui.screen_fit import fit_to_screen
+
+
 class MainWindow(QMainWindow):
     """
     Main Application Window orchestrating sidebar navigation, user sessions,
@@ -94,8 +97,7 @@ class MainWindow(QMainWindow):
 
         self.setWindowTitle("Frigo Manager — Cold Storage Management")
         self.setWindowIcon(QIcon(asset_path("frigo_manager.ico")))
-        self.resize(1280, 800)
-        self.setMinimumSize(1024, 680)
+        fit_to_screen(self, 1280, 800, 1024, 680)
 
         self._setup_ui()
         app = QApplication.instance()

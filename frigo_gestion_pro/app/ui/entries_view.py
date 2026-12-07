@@ -38,6 +38,9 @@ from frigo_gestion_pro.app.ui.widgets.header import PageHeader
 from frigo_gestion_pro.app.utils.helpers import format_weight, currency_label
 
 
+from frigo_gestion_pro.app.ui.screen_fit import fit_to_screen
+
+
 class EntryShipmentDialog(QDialog):
     """Wizard for registering a new commercial deposit (Bon d'Entrée)."""
 
@@ -58,8 +61,7 @@ class EntryShipmentDialog(QDialog):
 
         self.setWindowTitle(self.translator.translate_text("Nouveau Bon d'Entrée / وصل دخول جديد"))
         # Wide, readable layout for the seven-column entry grid.
-        self.resize(1180, 720)
-        self.setMinimumSize(1050, 650)
+        fit_to_screen(self, 1180, 720, 1050, 650)
 
         self._setup_ui()
 
