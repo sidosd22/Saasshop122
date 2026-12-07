@@ -228,6 +228,28 @@ def _pdf_money(value: Any, lang: str) -> str:
     return format_currency(value, locale="en" if (lang or "").lower() == "ar" else lang).replace("\u2066", "").replace("\u2069", "")
 
 
+def _or_dash(value) -> str:
+    """Text for a printed field: empty or missing values show as a dash, never 'None'."""
+    if value is None:
+        return "-"
+    text = str(value).strip()
+    return text if text and text.lower() != "none" else "-"
+
+
+_STATUS_LABELS_FR = {
+    "ISSUED": "Émise",
+    "UNPAID": "Impayée",
+    "PARTIALLY_PAID": "Partiellement payée",
+    "PAID": "Payée",
+    "CANCELLED": "Annulée",
+}
+
+
+def _status_label(status) -> str:
+    code = getattr(status, "value", status)
+    return _STATUS_LABELS_FR.get(str(code), _or_dash(code))
+
+
 class PDFReportGenerator:
     """Generates official printable receipts, invoices, and warehouse manifests."""
 
@@ -570,14 +592,14 @@ class PDFReportGenerator:
                 Paragraph(
                     f"<b>{L['customer']}:</b> {cust.get('name')}<br/>"
                     f"<b>{L['company']}:</b> {cust.get('company', 'Particulier')}<br/>"
-                    f"<b>{L['address']}:</b> {cust.get('address', '-')}<br/>"
-                    f"<b>{L['tax_id']}:</b> {cust.get('tax_identifier', cust.get('nif', 'N/A'))}",
+                    f"<b>{L['address']}:</b> {_or_dash(cust.get('address'))}<br/>"
+                    f"<b>{L['tax_id']}:</b> {_or_dash(cust.get('tax_identifier', cust.get('nif')))}",
                     styles["body"],
                 ),
                 Paragraph(
                     f"<b>{L['invoice_date']}:</b> {invoice_data.get('issue_date', invoice_data.get('invoice_date'))}<br/>"
-                    f"<b>{L['due_date']}:</b> {invoice_data.get('due_date', invoice_data.get('payment_due_date', '-'))}<br/>"
-                    f"<b>{L['status']}:</b> {invoice_data.get('status')}",
+                    f"<b>{L['due_date']}:</b> {_or_dash(invoice_data.get('due_date', invoice_data.get('payment_due_date')))}<br/>"
+                    f"<b>{L['status']}:</b> {_status_label(invoice_data.get('status'))}",
                     styles["body"],
                 ),
             ]
@@ -822,8 +844,8 @@ class PDFReportGenerator:
             data = {
                 "invoice_number": getattr(invoice, "invoice_number", "FAC-000"),
                 "issue_date": str(getattr(invoice, "issue_date", getattr(invoice, "invoice_date", date.today()))),
-                "due_date": str(getattr(invoice, "due_date", getattr(invoice, "payment_due_date", "À Réception"))),
-                "status": getattr(invoice, "status", "ISSUED"),
+                "due_date": _or_dash(getattr(invoice, "due_date", getattr(invoice, "payment_due_date", None))),
+                "status": _status_label(getattr(invoice, "status", "ISSUED")),
                 "subtotal": getattr(invoice, "subtotal", 0.0),
                 "tax_rate": getattr(invoice, "tax_rate", 0.0),
                 "tax_amount": getattr(invoice, "tax_amount", 0.0),

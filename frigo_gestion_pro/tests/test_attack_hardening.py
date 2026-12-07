@@ -492,3 +492,15 @@ def test_arabic_pdf_text_renders_without_libraqm(monkeypatch):
         monkeypatch.setattr(pg, "_raqm_available", lambda value=raqm: value)
         flowable = pg._arabic_flowable("مرحبا بكم في فرع الاختبار", style)
         assert flowable is not None
+
+
+def test_invoice_pdf_fields_never_print_none_and_status_is_french():
+    from frigo_gestion_pro.app.reports import pdf_generator as pg
+
+    assert pg._or_dash(None) == "-"
+    assert pg._or_dash("None") == "-"
+    assert pg._or_dash("  ") == "-"
+    assert pg._or_dash("Alger") == "Alger"
+    assert pg._status_label("UNPAID") == "Impayée"
+    assert pg._status_label("PAID") == "Payée"
+    assert pg._status_label("UNKNOWN_X") == "UNKNOWN_X"
