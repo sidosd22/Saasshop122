@@ -11,6 +11,17 @@ import sys
 import uuid
 
 
+def _run_quiet(*args, **kwargs):
+    """Run a host probe without opening a console window.
+
+    The packaged app has no console, so on Windows each WMIC/PowerShell call
+    would otherwise flash a black console window to the user.
+    """
+    if sys.platform == "win32":
+        kwargs.setdefault("creationflags", getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000))
+    return subprocess.check_output(*args, **kwargs)
+
+
 def _windows_tool(exe_name: str) -> str:
     """Resolve a Windows system tool to its absolute System32 path.
 
@@ -45,7 +56,7 @@ def get_raw_machine_identifiers() -> str:
         # 3.1 Motherboard UUID (WMIC -> PowerShell fallback)
         uuid_val = None
         try:
-            output = subprocess.check_output(
+            output = _run_quiet(
                 [_windows_tool("wmic.exe"), "csproduct", "get", "uuid"],
                 stderr=subprocess.DEVNULL,
                 timeout=3,
@@ -58,7 +69,7 @@ def get_raw_machine_identifiers() -> str:
         if not uuid_val:
             try:
                 ps_cmd = "(Get-CimInstance Win32_ComputerSystemProduct).UUID"
-                output = subprocess.check_output(
+                output = _run_quiet(
                     [_windows_tool("powershell.exe"), "-NoProfile", "-NonInteractive", "-Command", ps_cmd],
                     stderr=subprocess.DEVNULL,
                     timeout=4,
@@ -74,7 +85,7 @@ def get_raw_machine_identifiers() -> str:
         # 3.2 CPU Processor ID (WMIC -> PowerShell fallback)
         cpu_val = None
         try:
-            output = subprocess.check_output(
+            output = _run_quiet(
                 [_windows_tool("wmic.exe"), "cpu", "get", "processorid"],
                 stderr=subprocess.DEVNULL,
                 timeout=3,
@@ -87,7 +98,7 @@ def get_raw_machine_identifiers() -> str:
         if not cpu_val:
             try:
                 ps_cmd = "(Get-CimInstance Win32_Processor).ProcessorId"
-                output = subprocess.check_output(
+                output = _run_quiet(
                     [_windows_tool("powershell.exe"), "-NoProfile", "-NonInteractive", "-Command", ps_cmd],
                     stderr=subprocess.DEVNULL,
                     timeout=4,
@@ -103,7 +114,7 @@ def get_raw_machine_identifiers() -> str:
         # 3.3 BIOS Serial (WMIC -> PowerShell fallback)
         bios_val = None
         try:
-            output = subprocess.check_output(
+            output = _run_quiet(
                 [_windows_tool("wmic.exe"), "bios", "get", "serialnumber"],
                 stderr=subprocess.DEVNULL,
                 timeout=3,
@@ -116,7 +127,7 @@ def get_raw_machine_identifiers() -> str:
         if not bios_val:
             try:
                 ps_cmd = "(Get-CimInstance Win32_BIOS).SerialNumber"
-                output = subprocess.check_output(
+                output = _run_quiet(
                     [_windows_tool("powershell.exe"), "-NoProfile", "-NonInteractive", "-Command", ps_cmd],
                     stderr=subprocess.DEVNULL,
                     timeout=4,
