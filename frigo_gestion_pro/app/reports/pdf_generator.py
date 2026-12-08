@@ -191,7 +191,7 @@ def _doc_labels(lang: str) -> Dict[str, str]:
     lang = (lang or "fr").lower()
     if lang == "ar":
         return {
-            "invoice": "فاتورة", "payment_receipt": "وصل قبض", "customer": "الزبون", "company": "الشركة",
+            "invoice": "فاتورة", "payment_receipt": "وصل قبض", "customer": "الزبون", "company": "الشركة", "individual": "فرد",
             "address": "العنوان", "tax_id": "المعرف الجبائي", "invoice_date": "تاريخ الفاتورة",
             "due_date": "تاريخ الاستحقاق", "status": "الحالة", "description": "بيان الخدمة",
             "quantity": "الكمية", "unit_price": "سعر الوحدة قبل الضريبة", "subtotal": "الإجمالي خارج الضريبة",
@@ -203,7 +203,7 @@ def _doc_labels(lang: str) -> Dict[str, str]:
         }
     if lang == "en":
         return {
-            "invoice": "INVOICE", "payment_receipt": "PAYMENT RECEIPT", "customer": "Customer", "company": "Company",
+            "invoice": "INVOICE", "payment_receipt": "PAYMENT RECEIPT", "customer": "Customer", "company": "Company", "individual": "Individual",
             "address": "Address", "tax_id": "Tax ID", "invoice_date": "Invoice Date", "due_date": "Due Date",
             "status": "Status", "description": "Service Description", "quantity": "Quantity",
             "unit_price": "Unit Price Excl. Tax", "subtotal": "Subtotal Excl. Tax", "tax": "Tax",
@@ -214,7 +214,7 @@ def _doc_labels(lang: str) -> Dict[str, str]:
             "cashier_sign": "Cashier / Accountant Signature", "customer_receipt_sign": "Customer / Depositor Signature",
         }
     return {
-        "invoice": "FACTURE", "payment_receipt": "REÇU DE PAIEMENT", "customer": "Client", "company": "Société",
+        "invoice": "FACTURE", "payment_receipt": "REÇU DE PAIEMENT", "customer": "Client", "company": "Société", "individual": "Particulier",
         "address": "Adresse", "tax_id": "Identifiant fiscal", "invoice_date": "Date de facture",
         "due_date": "Date d'échéance", "status": "Statut", "description": "Désignation des prestations",
         "quantity": "Quantité", "unit_price": "Prix Unit. HT", "subtotal": "Total Hors Taxes (HT)",
@@ -593,7 +593,7 @@ class PDFReportGenerator:
             [
                 Paragraph(
                     f"<b>{L['customer']}:</b> {cust.get('name')}<br/>"
-                    f"<b>{L['company']}:</b> {cust.get('company', 'Particulier')}<br/>"
+                    f"<b>{L['company']}:</b> {cust.get('company') or L['individual']}<br/>"
                     f"<b>{L['address']}:</b> {_or_dash(cust.get('address'))}<br/>"
                     f"<b>{L['tax_id']}:</b> {_or_dash(cust.get('tax_identifier', cust.get('nif')))}",
                     styles["body"],
