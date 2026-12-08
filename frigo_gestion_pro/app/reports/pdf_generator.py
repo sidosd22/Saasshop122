@@ -55,7 +55,8 @@ def _ensure_qt_arabic() -> None:
     if not _QT_FONT_READY:
         from PySide6.QtGui import QFontDatabase
         from pathlib import Path
-        font_dir = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+        from frigo_gestion_pro.app.utils.assets import assets_dir
+        font_dir = assets_dir() / "fonts"
         for name in ("NotoSansArabic-Regular.ttf", "NotoSansArabic-Bold.ttf"):
             path = font_dir / name
             if path.exists():
@@ -95,7 +96,8 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
     from PIL import Image as PILImage, ImageDraw, ImageFont
     from reportlab.lib.utils import ImageReader
 
-    font_dir = __import__("pathlib").Path(__file__).resolve().parent.parent / "assets" / "fonts"
+    from frigo_gestion_pro.app.utils.assets import assets_dir
+    font_dir = assets_dir() / "fonts"
     font_path = font_dir / ("FreeSerifBold.ttf" if "<b>" in html else "FreeSerif.ttf")
     if not font_path.exists():
         raise RuntimeError(f"Bundled Arabic font missing: {font_path}")

@@ -533,7 +533,8 @@ class Translator:
         self._initialized = True
 
     def _load_catalogs(self):
-        current_dir = os.path.dirname(os.path.abspath(__file__))
+        from frigo_gestion_pro.app.utils.assets import i18n_dir
+        current_dir = str(i18n_dir())
         for loc in ["fr", "ar", "en"]:
             cat_path = os.path.join(current_dir, f"{loc}.json")
             if os.path.isfile(cat_path):
