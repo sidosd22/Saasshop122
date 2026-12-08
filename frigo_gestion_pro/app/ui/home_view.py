@@ -251,22 +251,22 @@ class HomeView(QWidget):
         self.tiles_grid.setSpacing(12)
 
         tiles_data = [
-            ("dashboard", "Tableau de Bord", "Vue analytique, KPIs & graphiques", "📊", "#0284C7"),
-            ("customers", "Clients & Déposants", "Comptes, soldes & coordonnées", "👥", "#2563EB"),
-            ("products", "Produits & Tarifs", "Tarification par kg/jour, freinte", "🍎", "#16A34A"),
-            ("chambers", "Chambres Froides", "Gestion capacité & températures", "❄️", "#0891B2"),
-            ("storage", "Stock & Lots Actifs", "Traçabilité des lots et palettes", "📦", "#D97706"),
-            ("entries", "Bons d'Entrée", "Réception, pesage & enregistrement", "📥", "#059669"),
-            ("exits", "Bons de Sortie", "Calcul séjour, freinte & frais", "📤", "#EA580C"),
-            ("invoices", "Factures Commerciales", "Facturation & état des dettes", "🧾", "#4F46E5"),
-            ("payments", "Encaissements", "Paiements espèces, chèques & reçus", "💵", "#10B981"),
-            ("expenses", "Charges & Dépenses", "Électricité, entretien, consommables", "📉", "#E11D48"),
-            ("employees", "Personnel & Paie", "Employés, salaires et avances", "👷", "#6366F1"),
-            ("temperatures", "Suivi Températures", "Relevés quotidiens & conformité", "🌡️", "#06B6D4"),
-            ("reports", "Rapports & Exports", "Bilan comptable, PDF & Excel", "📑", "#7C3AED"),
-            ("backup", "Sauvegardes Base", "Sécurité des données SQLite", "💾", "#64748B"),
-            ("settings", "Paramètres Généraux", "Société, TVA, utilisateurs & rôles", "⚙️", "#475569"),
-            ("license", "Licence Logiciel", "Activation & clé d'enregistrement", "🔑", "#CA8A04"),
+            ("dashboard", self.translator.translate_text("Tableau de Bord"), self.translator.translate_text("Vue analytique, KPIs & graphiques"), "📊", "#0284C7"),
+            ("customers", self.translator.translate_text("Clients & Déposants"), self.translator.translate_text("Comptes, soldes & coordonnées"), "👥", "#2563EB"),
+            ("products", self.translator.translate_text("Produits & Tarifs"), self.translator.translate_text("Tarification par kg/jour, freinte"), "🍎", "#16A34A"),
+            ("chambers", self.translator.translate_text("Chambres Froides"), self.translator.translate_text("Gestion capacité & températures"), "❄️", "#0891B2"),
+            ("storage", self.translator.translate_text("Stock & Lots Actifs"), self.translator.translate_text("Traçabilité des lots et palettes"), "📦", "#D97706"),
+            ("entries", self.translator.translate_text("Bons d'Entrée"), self.translator.translate_text("Réception, pesage & enregistrement"), "📥", "#059669"),
+            ("exits", self.translator.translate_text("Bons de Sortie"), self.translator.translate_text("Calcul séjour, freinte & frais"), "📤", "#EA580C"),
+            ("invoices", self.translator.translate_text("Factures Commerciales"), self.translator.translate_text("Facturation & état des dettes"), "🧾", "#4F46E5"),
+            ("payments", self.translator.translate_text("Encaissements"), self.translator.translate_text("Paiements espèces, chèques & reçus"), "💵", "#10B981"),
+            ("expenses", self.translator.translate_text("Charges & Dépenses"), self.translator.translate_text("Électricité, entretien, consommables"), "📉", "#E11D48"),
+            ("employees", self.translator.translate_text("Personnel & Paie"), self.translator.translate_text("Employés, salaires et avances"), "👷", "#6366F1"),
+            ("temperatures", self.translator.translate_text("Suivi Températures"), self.translator.translate_text("Relevés quotidiens & conformité"), "🌡️", "#06B6D4"),
+            ("reports", self.translator.translate_text("Rapports & Exports"), self.translator.translate_text("Bilan comptable, PDF & Excel"), "📑", "#7C3AED"),
+            ("backup", self.translator.translate_text("Sauvegardes Base"), self.translator.translate_text("Sécurité des données SQLite"), "💾", "#64748B"),
+            ("settings", self.translator.translate_text("Paramètres Généraux"), self.translator.translate_text("Société, TVA, utilisateurs & rôles"), "⚙️", "#475569"),
+            ("license", self.translator.translate_text("Licence Logiciel"), self.translator.translate_text("Activation & clé d'enregistrement"), "🔑", "#CA8A04"),
         ]
 
         row = 0
