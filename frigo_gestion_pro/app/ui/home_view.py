@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from frigo_gestion_pro.app.config.settings import SYSTEM_SETTINGS
 from frigo_gestion_pro.app.i18n.translator import get_translator
 from frigo_gestion_pro.app.models.user import User
 from frigo_gestion_pro.app.services.chamber_service import ChamberService
@@ -184,7 +185,7 @@ class HomeView(QWidget):
         badges_row = QHBoxLayout()
         badges_row.setSpacing(8)
 
-        self.lbl_version_badge = QLabel(self.translator.translate_text("v3.0 Enterprise"))
+        self.lbl_version_badge = QLabel(self.translator.t("app_version_badge", version=SYSTEM_SETTINGS.APP_VERSION))
         self.lbl_version_badge.setStyleSheet("""
             background-color: #1E293B;
             color: #38BDF8;

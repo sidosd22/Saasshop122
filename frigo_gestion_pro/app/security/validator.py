@@ -7,6 +7,8 @@ from typing import Any, Optional
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import math
 
+from frigo_gestion_pro.app.utils.text import strip_bidi_controls
+
 
 class ValidationError(Exception):
     """Raised when user input or entity violates business constraints."""
@@ -19,7 +21,7 @@ class ValidationError(Exception):
 def validate_required_string(value: Optional[str], field_name: str, min_len: int = 1, max_len: int = 255) -> str:
     if not value or not isinstance(value, str):
         raise ValidationError(field_name, "This field is required.")
-    stripped = value.strip()
+    stripped = strip_bidi_controls(value).strip()
     if len(stripped) < min_len:
         raise ValidationError(field_name, f"Must be at least {min_len} characters.")
     if len(stripped) > max_len:

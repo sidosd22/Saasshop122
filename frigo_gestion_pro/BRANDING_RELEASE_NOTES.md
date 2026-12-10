@@ -24,14 +24,19 @@ Correctness
 - Interface: visible French copy in the sidebar, home, settings tabs, dialogs and table headers is now translated for Arabic and English (dialog classes previously without a translator now have one).
 - Brand: new vector logo and mark, with a dark-background wordmark for dark surfaces.
 - Application source is valid on Python 3.11 (the declared minimum); two f-strings that used nested double quotes were rewritten.
+- Arabic and mixed-language text: pasted bidi isolate characters (U+2066 to U+2069 and U+202A to U+202E) are removed before shaping and before any text is drawn. This fixes the "LRI not allowed here" error on Windows builds without libraqm, and stops empty boxes from appearing in Latin text in PDFs.
+- Invoice line descriptions are stored without invisible bidi controls.
+- Invoice and delivery-note headers omit empty phone, e-mail, RC and NIF fields instead of printing dangling labels.
+- Home screen version badge shows the real application version (1.1.2) in French, Arabic and English; the stale "v3.0 Enterprise" labels are removed.
 
 Tests
-- 46 automated tests (25 previous + 21 added in `tests/test_attack_hardening.py`), all passing.
+- 54 automated tests (25 previous + 29 in `tests/test_attack_hardening.py`), all passing.
 - Offscreen Qt smoke tests: main window builds in French, Arabic and English; first-run owner setup completes end to end.
 
 Known limits
 - The licence check is enforced in the desktop client. As with any offline desktop product, a determined user with the source can bypass it; protect distribution with code signing and binary packaging.
 - Windows GUI and EXE launch still require verification on Windows with PySide6.
+- Invoices print in French unless the document language is set; no invoice-language setting exists in the interface yet. Delivery notes (bons d'entrée and de sortie) are French-only.
 
 ## v1.1.1 — Branding Release
 

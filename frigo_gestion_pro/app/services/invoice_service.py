@@ -23,6 +23,7 @@ from frigo_gestion_pro.app.security.validator import (
     validate_percentage,
 )
 from frigo_gestion_pro.app.utils.logger import logger
+from frigo_gestion_pro.app.utils.text import strip_bidi_controls
 
 
 class InvoiceService:
@@ -132,7 +133,8 @@ class InvoiceService:
             subtotal = Decimal("0.00")
 
             for idx, it in enumerate(items_data):
-                desc = str(it.get("description", f"Prestation Frigorifique {idx+1}")).strip()
+                desc = strip_bidi_controls(str(it.get("description", f"Prestation Frigorifique {idx+1}"))).strip()
+                desc = desc or f"Prestation Frigorifique {idx+1}"
                 qty = Decimal(str(validate_positive_number(it.get("quantity", 1), f"items[{idx}].quantity")))
                 u_price = Decimal(str(validate_positive_number(it.get("unit_price", 0), f"items[{idx}].unit_price", allow_zero=True)))
                 line_total = (qty * u_price).quantize(cent, rounding=ROUND_HALF_UP)

@@ -504,3 +504,63 @@ def test_invoice_pdf_fields_never_print_none_and_status_is_french():
     assert pg._status_label("UNPAID") == "Impayée"
     assert pg._status_label("PAID") == "Payée"
     assert pg._status_label("UNKNOWN_X") == "UNKNOWN_X"
+
+
+# --- Bidi control characters from copy-paste ---------------------------------------
+
+def test_strip_bidi_controls_removes_isolates_and_embeddings():
+    from frigo_gestion_pro.app.utils.text import strip_bidi_controls
+
+    dirty = "\u2066بكم\u2069 \u202aabc\u202c \u2067x\u2068"
+    assert strip_bidi_controls(dirty) == "بكم abc x"
+    assert strip_bidi_controls(None) is None
+
+
+def test_validated_text_never_keeps_bidi_controls():
+    from frigo_gestion_pro.app.security.validator import validate_required_string
+
+    assert validate_required_string("\u2066Client Test\u2069", "name", min_len=2) == "Client Test"
+
+
+def test_arabic_pdf_text_with_isolates_does_not_crash(monkeypatch):
+    # Regression: python-bidi raised "LRI not allowed here" on the no-libraqm path.
+    from reportlab.lib.styles import ParagraphStyle
+    from frigo_gestion_pro.app.reports import pdf_generator as pg
+
+    monkeypatch.setattr(pg, "_raqm_available", lambda: False)
+    style = ParagraphStyle("t", fontSize=10, leading=14)
+    assert pg._arabic_flowable("ملاحظة \u2066بكم\u2069 نهاية", style) is not None
+    assert pg._shape_arabic_for_basic_layout("مرحبا \u2066بكم\u2069") is not None
+
+
+def test_pdf_paragraph_drops_bidi_isolates_before_drawing():
+    from reportlab.lib.styles import ParagraphStyle
+    from frigo_gestion_pro.app.reports import pdf_generator as pg
+
+    style = ParagraphStyle("probe", fontSize=9)
+    assert pg.Paragraph("Prestation \u2066test\u2069", style).getPlainText() == "Prestation test"
+
+
+def test_company_header_omits_empty_contact_labels():
+    from frigo_gestion_pro.app.reports import pdf_generator as pg
+
+    contact = pg._join_parts("Zone Industrielle", pg._labelled("Tél", ""), pg._labelled("Email", None))
+    assert pg._company_header("FRIGO", contact) == "<b>FRIGO</b><br/>Zone Industrielle"
+    assert pg._join_parts(pg._labelled("RC", "123"), pg._labelled("NIF", "")) == "RC: 123"
+    assert pg._labelled("Tél", "None") == ""
+
+
+def test_invoice_item_description_is_stored_without_bidi_controls(tmp_path, owner_context):
+    db = DatabaseManager(f"sqlite:///{tmp_path / 'bidi_items.db'}")
+    db.create_all_tables()
+    try:
+        customer_id, _, _ = _seed_inventory(db)
+        invoices = InvoiceService(db)
+        invoice = invoices.create_invoice(
+            customer_id,
+            [{"description": "\u2066Prestation test\u2069", "quantity": 1, "unit_price": 10000}],
+        )
+        stored = invoices.get_invoice_by_id(invoice.id)
+        assert [item.description for item in stored.items] == ["Prestation test"]
+    finally:
+        db.close()

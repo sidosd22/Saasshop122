@@ -24,6 +24,7 @@ from frigo_gestion_pro.app.config.settings import APP_PATHS
 from frigo_gestion_pro.app.i18n.translator import get_translator
 from frigo_gestion_pro.app.utils.helpers import format_currency, format_weight
 from frigo_gestion_pro.app.utils.logger import logger
+from frigo_gestion_pro.app.utils.text import strip_bidi_controls
 
 
 _QT_APP = None
@@ -77,10 +78,19 @@ def _shape_arabic_for_basic_layout(text: str) -> str:
     """Reshape and reorder Arabic for Pillow's basic layout engine (no libraqm).
 
     Used on builds such as the default Windows wheels, where libraqm is absent.
+    Bidi isolate controls are removed first, and a shaping failure must not stop
+    the document: the cleaned text is returned unshaped instead.
     """
     import arabic_reshaper
     from bidi.algorithm import get_display
-    return get_display(arabic_reshaper.reshape(text))
+    from frigo_gestion_pro.app.utils.text import strip_bidi_controls
+
+    clean = strip_bidi_controls(text)
+    try:
+        return get_display(arabic_reshaper.reshape(clean))
+    except Exception as exc:  # AssertionError from python-bidi and similar
+        logger.warning(f"Arabic shaping fallback used: {exc}")
+        return clean
 
 
 def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.0):
@@ -162,8 +172,13 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
     return img
 
 def Paragraph(text: Any, style: ParagraphStyle, *args, **kwargs):
-    """Drop-in Paragraph replacement with Arabic-safe rendering and cell-aware width."""
+    """Drop-in Paragraph replacement with Arabic-safe rendering and cell-aware width.
+
+    Bidi isolate controls pasted by users are removed first: the Latin fonts have
+    no glyph for them and would print them as empty boxes.
+    """
     max_width_mm = float(kwargs.pop("max_width_mm", 82.0))
+    text = strip_bidi_controls(text)
     if _contains_arabic(text):
         return _arabic_flowable(str(text), style, max_width_mm=max_width_mm)
     return RLParagraph(text, style, *args, **kwargs)
@@ -236,6 +251,22 @@ def _or_dash(value) -> str:
         return "-"
     text = str(value).strip()
     return text if text and text.lower() != "none" else "-"
+
+
+def _labelled(label: str, value) -> str:
+    """'Label: value' for a real value, otherwise an empty string (no dangling labels)."""
+    text = _or_dash(value)
+    return f"{label}: {text}" if text != "-" else ""
+
+
+def _join_parts(*parts: str, sep: str = " | ") -> str:
+    """Join the non-empty parts only, so empty company fields leave no separators."""
+    return sep.join(part for part in parts if part)
+
+
+def _company_header(name: str, *lines: str) -> str:
+    """Bold company name followed by each non-empty line, separated by line breaks."""
+    return "<br/>".join([f"<b>{name}</b>", *(line for line in lines if line)])
 
 
 _STATUS_LABELS_FR = {
@@ -342,7 +373,11 @@ class PDFReportGenerator:
         c_rc = company_profile.get("company_rc", "")
         c_nif = company_profile.get("company_nif", "")
 
-        header_text = f"<b>{c_name}</b><br/>{c_addr} | Tél: {c_phone}<br/>RC: {c_rc} | NIF: {c_nif}"
+        header_text = _company_header(
+            c_name or "FRIGO MANAGER",
+            _join_parts(c_addr, _labelled("Tél", c_phone)),
+            _join_parts(_labelled("RC", c_rc), _labelled("NIF", c_nif)),
+        )
         story.append(Paragraph(header_text, styles["subtitle"]))
         story.append(Spacer(1, 4 * mm))
         story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#2B6CB0")))
@@ -451,7 +486,11 @@ class PDFReportGenerator:
         c_rc = company_profile.get("company_rc", "")
         c_nif = company_profile.get("company_nif", "")
 
-        header_text = f"<b>{c_name}</b><br/>{c_addr} | Tél: {c_phone}<br/>RC: {c_rc} | NIF: {c_nif}"
+        header_text = _company_header(
+            c_name or "FRIGO MANAGER",
+            _join_parts(c_addr, _labelled("Tél", c_phone)),
+            _join_parts(_labelled("RC", c_rc), _labelled("NIF", c_nif)),
+        )
         story.append(Paragraph(header_text, styles["subtitle"]))
         story.append(Spacer(1, 4 * mm))
         story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#C53030")))
@@ -576,7 +615,10 @@ class PDFReportGenerator:
                 legal_parts.append(f"<b>{label}:</b> {v}")
 
         legal_str = " | ".join(legal_parts) if legal_parts else ""
-        header_text = f"<b>{c_name}</b><br/>{c_addr} | Tél: {c_phone} | Email: {c_email}"
+        header_text = _company_header(
+            c_name or "FRIGO MANAGER",
+            _join_parts(c_addr, _labelled("Tél", c_phone), _labelled("Email", c_email)),
+        )
         if legal_str:
             header_text += f"<br/>{legal_str}"
 

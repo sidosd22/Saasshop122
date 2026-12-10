@@ -30,8 +30,6 @@ _LITERAL_OVERRIDES = {
     "Copié": {"fr": "Copié", "ar": "تم النسخ", "en": "Copied"},
     "Identifiant machine copié dans le presse-papiers !": {"fr": "Identifiant machine copié dans le presse-papiers !", "ar": "تم نسخ معرّف الجهاز إلى الحافظة!", "en": "Machine ID copied to clipboard!"},
     "FRIGO MANAGER": {"fr": "FRIGO MANAGER", "ar": "فريغو ماناجر", "en": "FRIGO MANAGER"},
-    "Pro v3.0 Enterprise": {"fr": "Pro v3.0 Enterprise", "ar": "الإصدار الاحترافي 3.0 للمؤسسات", "en": "Pro v3.0 Enterprise"},
-    "Frigo Manager v3.0 Enterprise - Cold Storage Management": {"fr": "Frigo Manager v3.0 Enterprise - Gestion d'Entrepôt Frigorifique", "ar": "Frigo Manager الإصدار 3.0 - إدارة مخازن التبريد", "en": "Frigo Manager v3.0 Enterprise - Cold Storage Management"},
     "Annuler": {"ar": "إلغاء", "en": "Cancel"},
     "Modifier": {"ar": "تعديل", "en": "Edit"},
     "Supprimer": {"fr": "Supprimer", "ar": "حذف", "en": "Delete"},
@@ -134,7 +132,6 @@ _LITERAL_OVERRIDES = {
     "N° Facture / Reçu pièce comptable": {"fr": "N° Facture / Reçu pièce comptable", "ar": "رقم الفاتورة / وصل الوثيقة المحاسبية", "en": "Invoice No. / Accounting Receipt"},
     "ex: Facture Sonelgaz Électricité Février": {"fr": "ex: Facture Sonelgaz Électricité Février", "ar": "مثال: فاتورة كهرباء سونلغاز لشهر فبراير", "en": "e.g. Sonelgaz electricity bill for February"},
     "❄️ FRIGO MANAGER": {"fr": "❄️ FRIGO MANAGER", "ar": "❄️ فريغو ماناجر", "en": "❄️ FRIGO MANAGER"},
-    "v3.0 Enterprise": {"fr": "v3.0 Enterprise", "ar": "الإصدار 3.0 للمؤسسات", "en": "v3.0 Enterprise"},
     "🟢 Licence Active": {"fr": "🟢 Licence Active", "ar": "🟢 الترخيص فعال", "en": "🟢 License Active"},
     "Client *:": {"fr": "Client *:", "ar": "الزبون *:", "en": "Customer *:"},
     "Facture à Imputer:": {"fr": "Facture à Imputer:", "ar": "الفاتورة المراد تحميل الدفعة عليها:", "en": "Invoice to Apply Payment To:"},
@@ -667,6 +664,9 @@ class Translator:
         """Prepares Arabic text for PDF rendering by shaping ligatures and reversing RTL bidirectionality."""
         if not text or not HAS_ARABIC_SUPPORT:
             return text
+        from frigo_gestion_pro.app.utils.text import strip_bidi_controls
+
+        text = strip_bidi_controls(text)
         try:
             reshaped = arabic_reshaper.reshape(text)
             bidi_text = get_display(reshaped)
@@ -843,4 +843,10 @@ _LITERAL_OVERRIDES.update({
     "Taux de TVA indicatif:": {"ar": "نسبة الضريبة الإرشادية:", "en": "Indicative tax rate:"},
     "Paiement": {"ar": "دفعة", "en": "Payment"},
     "DA": {"ar": "د.ج", "en": "DZD"},
+})
+
+
+# Version badge on the home screen: always shows the real application version.
+_LITERAL_OVERRIDES.update({
+    "app_version_badge": {"fr": "Version {version}", "ar": "الإصدار {version}", "en": "Version {version}"},
 })
