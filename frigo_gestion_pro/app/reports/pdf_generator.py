@@ -10,6 +10,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Dict, List, Optional
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
+from reportlab.lib.enums import TA_LEFT, TA_RIGHT
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm, mm
 from reportlab.platypus import (
@@ -230,6 +231,16 @@ def Paragraph(text: Any, style: ParagraphStyle, *args, **kwargs):
     return RLParagraph(text, style, *args, **kwargs)
 
 
+def _signature_line(styles, lang: str):
+    """Underline below a signature label. In Arabic it is right-aligned, like the label, so the two line up."""
+    line_style = ParagraphStyle(
+        "signature_line",
+        parent=styles["body"],
+        alignment=TA_RIGHT if lang == "ar" else TA_LEFT,
+    )
+    return Paragraph("<br/><br/><br/>___________________________", line_style)
+
+
 def _currency_code(data: Optional[Dict[str, Any]] = None) -> str:
     """Return the document currency code without hard-coding DZD in regional PDFs."""
     data = data or {}
@@ -373,6 +384,11 @@ def _labelled(label: str, value) -> str:
 def _join_parts(*parts: str, sep: str = " | ") -> str:
     """Join the non-empty parts only, so empty company fields leave no separators."""
     return sep.join(part for part in parts if part)
+
+
+def _legal_identifier_lines(parts: List[str]) -> List[str]:
+    """Group legal identifiers two per line, so a label never wraps away from its value."""
+    return [" | ".join(parts[i:i + 2]) for i in range(0, len(parts), 2)]
 
 
 def _company_header(name: str, *lines: str) -> str:
@@ -600,8 +616,8 @@ class PDFReportGenerator:
                 Paragraph(f"<b>{L['sign_depositor']}</b>", styles["body"], max_width_mm=84),
             ],
             [
-                Paragraph("<br/><br/><br/>___________________________", styles["body"]),
-                Paragraph("<br/><br/><br/>___________________________", styles["body"]),
+                _signature_line(styles, lang),
+                _signature_line(styles, lang),
             ],
         ]
         sig_table = Table(sig_data, colWidths=[90 * mm, 90 * mm])
@@ -723,8 +739,8 @@ class PDFReportGenerator:
                 Paragraph(f"<b>{L['sign_release']}</b>", styles["body"], max_width_mm=84),
             ],
             [
-                Paragraph("<br/><br/><br/>___________________________", styles["body"]),
-                Paragraph("<br/><br/><br/>___________________________", styles["body"]),
+                _signature_line(styles, lang),
+                _signature_line(styles, lang),
             ],
         ]
         sig_table = Table(sig_data, colWidths=[90 * mm, 90 * mm])
@@ -768,15 +784,13 @@ class PDFReportGenerator:
                 label = _LEGAL_LABELS_AR.get(code, code) if lang == "ar" else code
                 legal_parts.append(f"<b>{label}:</b> {v}")
 
-        legal_str = " | ".join(legal_parts) if legal_parts else ""
         header_text = _company_header(
             c_name or "FRIGO MANAGER",
             _join_parts(c_addr, _labelled(L["phone"], c_phone), _labelled(L["email"], c_email)),
+            *_legal_identifier_lines(legal_parts),
         )
-        if legal_str:
-            header_text += f"<br/>{legal_str}"
 
-        story.append(Paragraph(header_text, styles["subtitle"]))
+        story.append(Paragraph(header_text, styles["subtitle"], max_width_mm=176))
         story.append(Spacer(1, 4 * mm))
         story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#2C5282")))
         story.append(Spacer(1, 4 * mm))
@@ -890,8 +904,8 @@ class PDFReportGenerator:
                 Paragraph(f"<b>{L['customer_sign']}</b>", styles["body"]),
             ],
             [
-                Paragraph("<br/><br/><br/>___________________________", styles["body"]),
-                Paragraph("<br/><br/><br/>___________________________", styles["body"]),
+                _signature_line(styles, lang),
+                _signature_line(styles, lang),
             ],
         ]
         sig_table = Table(sig_data, colWidths=[90 * mm, 90 * mm])
@@ -956,7 +970,7 @@ class PDFReportGenerator:
 
         sig_data = [
             [Paragraph(f"<b>{L['cashier_sign']}</b>", styles["body"]), Paragraph(f"<b>{L['customer_receipt_sign']}</b>", styles["body"])],
-            [Paragraph("<br/><br/><br/>___________________________", styles["body"]), Paragraph("<br/><br/><br/>___________________________", styles["body"])],
+            [_signature_line(styles, lang), _signature_line(styles, lang)],
         ]
         story.append(Table(sig_data, colWidths=[90*mm, 90*mm]))
         doc.build(story)
