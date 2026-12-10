@@ -31,16 +31,23 @@ Correctness
 - Delivery notes (bon d'entrée and bon de sortie) print in French, Arabic or English, following the application language. Titles, table headers, signature lines and the "N/A" placeholders are translated, and empty customer, date, lot or product fields print a dash instead of "None".
 - Arabic PDFs keep Latin tokens (dates, vehicle plates, references and amounts such as 2026-12-10, 00000-16-000 and 5,000.00 DZD) in their correct order, both with libraqm and on builds without it.
 - Arabic lines that start with a Latin word (for example a company address written in French) keep their right-to-left order on builds without libraqm.
-- The amount sentence under an invoice total and the payment receipt amount use the invoice language, not the interface language.
+- The amount sentence under an invoice total and the payment receipt amount use the document language.
+- Invoices follow the application language, like delivery notes: labels, statuses (Émise, Impayée, Payée…), column headers, the default tax name (TVA / VAT / الرسم على القيمة المضافة), the company legal identifiers (Arabic names for RC, NIF, NIS and AI) and number formats are all in that language. A company tax name entered by the user is printed as entered.
+- Storage and service lines written when an invoice is created follow the application language at that moment, for example "تخزين دجاج مجمد - 98.00 كغ صافي (1 يوم @ 5.00 د.ج)" or "Stockage Poulet - 98,00 kg net (1 jour @ 5,00 DA)".
+- Arabic invoices print amounts, quantities and totals inside their columns; previously they could disappear outside the table.
+- Arabic names and phrases inside French or English documents sit in a left-to-right line, so labels keep their order (for example "Client: شركة …" and "Adresse: …").
+- Phone numbers inside Arabic text, such as +213 (0) 550 00 00 00, stay in one piece and keep their order.
+- Payment receipts: the date is labelled "Payment date" (it was labelled "Invoice date"), payment modes are translated (Espèces / نقداً / Cash), and the default note follows the language.
+- The exit delivery note shows the same currency mark as its amounts (DA / د.ج / DZD) in its amount column header, instead of the ISO code.
 
 Tests
-- 63 automated tests (25 previous + 29 in `tests/test_attack_hardening.py` + 9 in `tests/test_delivery_notes.py`), all passing.
+- 83 automated tests (25 previous + 29 in `tests/test_attack_hardening.py` + 9 in `tests/test_delivery_notes.py` + 17 in `tests/test_invoice_language.py` + 3 in `tests/test_pdf_direction.py`), all passing.
 - Offscreen Qt smoke tests: main window builds in French, Arabic and English; first-run owner setup completes end to end.
 
 Known limits
 - The licence check is enforced in the desktop client. As with any offline desktop product, a determined user with the source can bypass it; protect distribution with code signing and binary packaging.
 - Windows GUI and EXE launch still require verification on Windows with PySide6.
-- Invoices print in French unless the document language is set; no invoice-language setting exists in the interface yet. Delivery notes follow the application language; they have no separate setting.
+- Invoices, delivery notes and receipts follow the application language; there is no separate document-language setting yet. Storage and service lines written at invoice creation keep the language they were created in.
 - Arabic text in PDFs is embedded as an image: it prints sharply, but it cannot be selected or searched in a PDF viewer.
 
 ## v1.1.1 — Branding Release

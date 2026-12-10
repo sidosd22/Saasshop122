@@ -2,6 +2,7 @@
 Professional PDF Document & Invoice Generator using ReportLab
 Supports Algerian commercial formatting, legal mentions, Freinte, and bilingual styling.
 """
+import contextvars
 import os
 import re
 from datetime import date, datetime
@@ -23,7 +24,7 @@ from reportlab.platypus import (
 )
 from frigo_gestion_pro.app.config.settings import APP_PATHS
 from frigo_gestion_pro.app.i18n.translator import get_translator
-from frigo_gestion_pro.app.utils.helpers import format_currency, format_weight
+from frigo_gestion_pro.app.utils.helpers import currency_symbol, format_currency, format_weight
 from frigo_gestion_pro.app.utils.logger import logger
 from frigo_gestion_pro.app.utils.text import strip_bidi_controls
 
@@ -75,10 +76,19 @@ def _raqm_available() -> bool:
         return False
 
 
-# Latin words, numbers, dates, plates and references, such as 00000-16-000 or #BE-0001.
-_LTR_TOKEN = re.compile(r"#?[A-Za-z0-9]+(?:[-/.:,_][A-Za-z0-9]+)*")
+# Latin words, numbers, dates, plates, phone numbers and references, such as 00000-16-000,
+# +213 (0) 550 00 00 00 or #BE-0001. A phone number stays in one piece, so its order holds.
+_LTR_TOKEN = re.compile(r"[+#]?[A-Za-z0-9][A-Za-z0-9 ()+\-/.:,_#]*[A-Za-z0-9)]|[+#]?[A-Za-z0-9]")
 # Left-to-right mark: invisible, and it tells the bidi algorithm that a token is Latin.
 _LRM = "\u200e"
+# Direction of the paragraphs being drawn: "R" in Arabic documents, "L" in French and English ones,
+# where an Arabic name must sit inside a left-to-right line. Each generator sets it first.
+_BASE_DIRECTION: contextvars.ContextVar = contextvars.ContextVar("pdf_base_direction", default="R")
+
+
+def _set_document_direction(lang: str) -> None:
+    """Right-to-left only for Arabic documents."""
+    _BASE_DIRECTION.set("R" if (lang or "").lower() == "ar" else "L")
 
 
 def _mark_latin_tokens(text: str) -> str:
@@ -86,7 +96,7 @@ def _mark_latin_tokens(text: str) -> str:
     return _LTR_TOKEN.sub(lambda m: f"{_LRM}{m.group(0)}{_LRM}", text)
 
 
-def _shape_arabic_for_basic_layout(text: str) -> str:
+def _shape_arabic_for_basic_layout(text: str, base_dir: str = "R") -> str:
     """Reshape and reorder Arabic for Pillow's basic layout engine (no libraqm).
 
     Used on builds such as the default Windows wheels, where libraqm is absent.
@@ -102,7 +112,7 @@ def _shape_arabic_for_basic_layout(text: str) -> str:
     try:
         # base_dir="R": without it python-bidi takes the direction from a leading Latin
         # word, so "Zone Industrielle | هاتف: 0550000000" would print left to right.
-        shaped = get_display(arabic_reshaper.reshape(_mark_latin_tokens(clean)), base_dir="R")
+        shaped = get_display(arabic_reshaper.reshape(_mark_latin_tokens(clean)), base_dir=base_dir)
         return shaped.replace(_LRM, "")
     except Exception as exc:  # AssertionError from python-bidi and similar
         logger.warning(f"Arabic shaping fallback used: {exc}")
@@ -150,8 +160,17 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
     # the same engine, otherwise Pillow would reorder text that is already visual.
     layout_engine = ImageFont.Layout.RAQM if use_raqm else ImageFont.Layout.BASIC
     font = ImageFont.truetype(str(font_path), font_px, layout_engine=layout_engine)
-    shape = _prepare_arabic_for_raqm if use_raqm else _shape_arabic_for_basic_layout
-    layout_kwargs = {"direction": "rtl", "language": "ar"} if use_raqm else {}
+    # The line direction follows the document: right-to-left in Arabic documents, left-to-right
+    # in French and English ones, so that their labels keep the order of the language.
+    base = _BASE_DIRECTION.get()
+    if use_raqm:
+        shape = _prepare_arabic_for_raqm
+        layout_kwargs = {"direction": "rtl" if base == "R" else "ltr", "language": "ar"}
+    else:
+        def shape(value: str) -> str:
+            return _shape_arabic_for_basic_layout(value, base)
+        layout_kwargs = {}
+    anchor = "ra" if base == "R" else "la"
 
     # Wrap by measured RTL width, preserving explicit line breaks.
     lines = []
@@ -184,8 +203,8 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
     except Exception:
         pass
     for line in lines:
-        draw.text((image.width - padding // 2, y), shape(line), font=font, fill=text_color,
-                  anchor="ra", **layout_kwargs)
+        x_pos = image.width - padding // 2 if base == "R" else padding // 2
+        draw.text((x_pos, y), shape(line), font=font, fill=text_color, anchor=anchor, **layout_kwargs)
         y += line_height
 
     buffer = BytesIO()
@@ -194,7 +213,7 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
     width_pt = min(max_width_mm * mm, image.width / scale)
     height_pt = image.height / scale
     img = RLImage(buffer, width=width_pt, height=height_pt)
-    img.hAlign = "RIGHT"
+    img.hAlign = "RIGHT" if base == "R" else "LEFT"
     return img
 
 
@@ -242,6 +261,9 @@ def _doc_labels(lang: str) -> Dict[str, str]:
             "reference": "المرجع", "notes": "ملاحظات", "company_sign": "ختم وتوقيع الشركة",
             "customer_sign": "توقيع الزبون", "total_notice": "تم تحرير هذه الفاتورة بمبلغ إجمالي قدره",
             "cashier_sign": "توقيع أمين الصندوق / المحاسب", "customer_receipt_sign": "توقيع الزبون / المودع",
+            "number": "رقم", "phone": "هاتف", "email": "البريد الإلكتروني",
+            "line_total": "الإجمالي قبل الضريبة", "tax_default": "الرسم على القيمة المضافة",
+            "payment_date": "تاريخ الدفع", "payment_note": "سداد خدمات التخزين المبرد",
         }
     if lang == "en":
         return {
@@ -254,6 +276,9 @@ def _doc_labels(lang: str) -> Dict[str, str]:
             "company_sign": "Company Stamp & Signature", "customer_sign": "Customer Acknowledgement",
             "total_notice": "This invoice is issued for the total amount of",
             "cashier_sign": "Cashier / Accountant Signature", "customer_receipt_sign": "Customer / Depositor Signature",
+            "number": "No.", "phone": "Tel", "email": "Email",
+            "line_total": "Total Excl. Tax", "tax_default": "VAT",
+            "payment_date": "Payment Date", "payment_note": "Payment for cold storage services",
         }
     return {
         "invoice": "FACTURE", "payment_receipt": "REÇU DE PAIEMENT", "customer": "Client", "company": "Société", "individual": "Particulier",
@@ -265,6 +290,9 @@ def _doc_labels(lang: str) -> Dict[str, str]:
         "company_sign": "Cachet et Signature de l'Entreprise", "customer_sign": "Accusé de Réception Client",
         "total_notice": "Arrêtée la présente facture à la somme TTC de",
         "cashier_sign": "Signature Caissier / Comptable", "customer_receipt_sign": "Signature Client / Déposant",
+        "number": "N°", "phone": "Tél", "email": "Email",
+        "line_total": "Total HT", "tax_default": "TVA",
+        "payment_date": "Date de paiement", "payment_note": "Règlement prestations de stockage frigorifique",
     }
 
 
@@ -318,8 +346,14 @@ def _document_language(data: Optional[Dict[str, Any]] = None, company: Optional[
 
 
 def _pdf_money(value: Any, lang: str) -> str:
-    """Render monetary values safely in narrow PDF cells; Arabic uses stable LTR code notation."""
-    return format_currency(value, locale="en" if (lang or "").lower() == "ar" else lang).replace("\u2066", "").replace("\u2069", "")
+    """Amount in the document language: 'DA' with comma decimals in French, '\u062f.\u062c' in Arabic, the currency code in English."""
+    return format_currency(value, locale=(lang or "fr").lower()).replace("\u2066", "").replace("\u2069", "")
+
+
+def _pdf_number(value: Any, lang: str, decimals: int = 2) -> str:
+    """Quantity or rate in the document language: comma decimals in French, dot decimals otherwise."""
+    text = f"{float(value or 0):,.{decimals}f}"
+    return text.replace(",", " ").replace(".", ",") if (lang or "").lower() == "fr" else text
 
 
 def _or_dash(value) -> str:
@@ -346,18 +380,53 @@ def _company_header(name: str, *lines: str) -> str:
     return "<br/>".join([f"<b>{name}</b>", *(line for line in lines if line)])
 
 
-_STATUS_LABELS_FR = {
-    "ISSUED": "Émise",
-    "UNPAID": "Impayée",
-    "PARTIALLY_PAID": "Partiellement payée",
-    "PAID": "Payée",
-    "CANCELLED": "Annulée",
+_STATUS_LABELS = {
+    "fr": {
+        "ISSUED": "Émise", "UNPAID": "Impayée", "PARTIALLY_PAID": "Partiellement payée",
+        "PAID": "Payée", "CANCELLED": "Annulée",
+    },
+    "ar": {
+        "ISSUED": "صادرة", "UNPAID": "غير مدفوعة", "PARTIALLY_PAID": "مدفوعة جزئياً",
+        "PAID": "مدفوعة", "CANCELLED": "ملغاة",
+    },
+    "en": {
+        "ISSUED": "Issued", "UNPAID": "Unpaid", "PARTIALLY_PAID": "Partially paid",
+        "PAID": "Paid", "CANCELLED": "Cancelled",
+    },
 }
 
 
-def _status_label(status) -> str:
+def _status_label(status, lang: str = "fr") -> str:
+    """Invoice status in the document language."""
     code = getattr(status, "value", status)
-    return _STATUS_LABELS_FR.get(str(code), _or_dash(code))
+    labels = _STATUS_LABELS.get((lang or "fr").lower(), _STATUS_LABELS["fr"])
+    return labels.get(str(code), _or_dash(code))
+
+
+# Legal identifiers of the company (RC, NIF, NIS, AI) in Arabic documents; other keys keep their code.
+_LEGAL_LABELS_AR = {
+    "RC": "السجل التجاري", "NIF": "رقم التعريف الجبائي",
+    "NIS": "رقم التعريف الإحصائي", "AI": "رقم المادة الجبائية",
+}
+
+_PAYMENT_METHOD_LABELS = {
+    "fr": {"CASH": "Espèces", "CHECK": "Chèque", "BANK": "Chèque", "CCP": "CCP", "TRANSFER": "Virement",
+           "BANK_TRANSFER": "Virement", "CARD": "Carte bancaire", "OTHER": "Autre"},
+    "ar": {"CASH": "نقداً", "CHECK": "شيك", "BANK": "شيك", "CCP": "CCP", "TRANSFER": "تحويل بنكي",
+           "BANK_TRANSFER": "تحويل بنكي", "CARD": "بطاقة بنكية", "OTHER": "أخرى"},
+    "en": {"CASH": "Cash", "CHECK": "Cheque", "BANK": "Cheque", "CCP": "CCP", "TRANSFER": "Bank transfer",
+           "BANK_TRANSFER": "Bank transfer", "CARD": "Card", "OTHER": "Other"},
+}
+# Older screens store French spellings; they map to the same codes.
+_PAYMENT_METHOD_ALIASES = {"ESPECES": "CASH", "CHEQUE": "CHECK", "VIREMENT": "TRANSFER", "CARTE_BANCAIRE": "CARD"}
+
+
+def _payment_method_label(method, lang: str = "fr") -> str:
+    """Payment mode in the document language; an unknown value is printed as entered."""
+    raw = str(getattr(method, "value", method) or "").strip()
+    code = _PAYMENT_METHOD_ALIASES.get(raw.upper(), raw.upper())
+    labels = _PAYMENT_METHOD_LABELS.get((lang or "fr").lower(), _PAYMENT_METHOD_LABELS["fr"])
+    return labels.get(code, raw or "-")
 
 
 class PDFReportGenerator:
@@ -434,6 +503,7 @@ class PDFReportGenerator:
     ) -> str:
         """Generates Bon d'Entrée (receipt for an initial storage deposit) in the application language."""
         lang = _document_language(shipment_data, company_profile)
+        _set_document_direction(lang)
         L = _bon_labels(lang)
         doc = SimpleDocTemplate(
             output_path,
@@ -501,7 +571,7 @@ class PDFReportGenerator:
                 Paragraph(_or_dash(item.get("chamber_code")), styles["body"], max_width_mm=21),
                 Paragraph(str(item.get("box_count", 0)), styles["body"], max_width_mm=21),
                 Paragraph(format_weight(item.get("weight_kg", 0.0), locale=lang), styles["body_bold"], max_width_mm=26),
-                Paragraph(f"{float(item.get('freinte_percentage', 0.0)):.1f} %", styles["body"], max_width_mm=21),
+                Paragraph(f"{_pdf_number(item.get('freinte_percentage', 0.0), lang, 1)} %", styles["body"], max_width_mm=21),
             ])
 
         items_rows.append([
@@ -549,6 +619,7 @@ class PDFReportGenerator:
     ) -> str:
         """Generates Bon de Sortie (exit receipt with duration, shrinkage deduction and billing) in the application language."""
         lang = _document_language(shipment_data, company_profile)
+        _set_document_direction(lang)
         L = _bon_labels(lang)
         doc = SimpleDocTemplate(
             output_path,
@@ -610,7 +681,7 @@ class PDFReportGenerator:
             Paragraph(L["gross_weight"], styles["header"], max_width_mm=22),
             Paragraph(L["shrinkage_kg"], styles["header"], max_width_mm=20),
             Paragraph(L["net_weight"], styles["header"], max_width_mm=22),
-            Paragraph(f"{L['amount']} ({_currency_code(shipment_data)})", styles["header"], max_width_mm=22),
+            Paragraph(f"{L['amount']} ({currency_symbol(lang)})", styles["header"], max_width_mm=22),
         ]
         items_rows = [items_header]
 
@@ -680,7 +751,8 @@ class PDFReportGenerator:
         )
         styles = self._get_styles()
         story = []
-        lang = str(invoice_data.get("language") or company_profile.get("language") or "fr").lower()
+        lang = _document_language(invoice_data, company_profile)
+        _set_document_direction(lang)
         L = _doc_labels(lang)
 
         c_name = company_profile.get("company_name", "FRIGO MANAGER")
@@ -692,13 +764,14 @@ class PDFReportGenerator:
         legal_parts = []
         for k, v in company_profile.items():
             if k.startswith("company_") and k not in ("company_name", "company_address", "company_phone", "company_email") and v:
-                label = k.replace("company_", "").upper()
+                code = k.replace("company_", "").upper()
+                label = _LEGAL_LABELS_AR.get(code, code) if lang == "ar" else code
                 legal_parts.append(f"<b>{label}:</b> {v}")
 
         legal_str = " | ".join(legal_parts) if legal_parts else ""
         header_text = _company_header(
             c_name or "FRIGO MANAGER",
-            _join_parts(c_addr, _labelled("Tél", c_phone), _labelled("Email", c_email)),
+            _join_parts(c_addr, _labelled(L["phone"], c_phone), _labelled(L["email"], c_email)),
         )
         if legal_str:
             header_text += f"<br/>{legal_str}"
@@ -708,23 +781,23 @@ class PDFReportGenerator:
         story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#2C5282")))
         story.append(Spacer(1, 4 * mm))
 
-        story.append(Paragraph(f"{L['invoice']} N° {invoice_data.get('invoice_number')}", styles["title"]))
+        story.append(Paragraph(f"{L['invoice']} {L['number']} {invoice_data.get('invoice_number')}", styles["title"]))
         story.append(Spacer(1, 4 * mm))
 
         cust = invoice_data.get("customer", {})
         info_data = [
             [
                 Paragraph(
-                    f"<b>{L['customer']}:</b> {cust.get('name')}<br/>"
+                    f"<b>{L['customer']}:</b> {_or_dash(cust.get('name'))}<br/>"
                     f"<b>{L['company']}:</b> {cust.get('company') or L['individual']}<br/>"
                     f"<b>{L['address']}:</b> {_or_dash(cust.get('address'))}<br/>"
                     f"<b>{L['tax_id']}:</b> {_or_dash(cust.get('tax_identifier', cust.get('nif')))}",
                     styles["body"],
                 ),
                 Paragraph(
-                    f"<b>{L['invoice_date']}:</b> {invoice_data.get('issue_date', invoice_data.get('invoice_date'))}<br/>"
+                    f"<b>{L['invoice_date']}:</b> {_or_dash(invoice_data.get('issue_date', invoice_data.get('invoice_date')))}<br/>"
                     f"<b>{L['due_date']}:</b> {_or_dash(invoice_data.get('due_date', invoice_data.get('payment_due_date')))}<br/>"
-                    f"<b>{L['status']}:</b> {_status_label(invoice_data.get('status'))}",
+                    f"<b>{L['status']}:</b> {_status_label(invoice_data.get('status'), lang)}",
                     styles["body"],
                 ),
             ]
@@ -739,10 +812,10 @@ class PDFReportGenerator:
         story.append(Spacer(1, 6 * mm))
 
         items_header = [
-            Paragraph(L["description"], styles["header"], max_width_mm=63),
-            Paragraph(L["quantity"], styles["header"], max_width_mm=23),
-            Paragraph(L["unit_price"], styles["header"], max_width_mm=43),
-            Paragraph("Total HT" if lang == "fr" else ("الإجمالي قبل الضريبة" if lang == "ar" else "Total Excl. Tax"), styles["header"], max_width_mm=43),
+            Paragraph(L["description"], styles["header"], max_width_mm=61),
+            Paragraph(L["quantity"], styles["header"], max_width_mm=21),
+            Paragraph(L["unit_price"], styles["header"], max_width_mm=40),
+            Paragraph(L["line_total"], styles["header"], max_width_mm=40),
         ]
         items_rows = [items_header]
 
@@ -761,10 +834,10 @@ class PDFReportGenerator:
             provided_total = item.get("total_price", item.get("subtotal", None))
             tot_p = _money(provided_total) if provided_total is not None else (qty * u_price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             items_rows.append([
-                Paragraph(str(item.get("description", "")), styles["body"], max_width_mm=63),
-                Paragraph(f"{qty:,.2f}", styles["body"]),
-                Paragraph(_pdf_money(u_price, lang), styles["body"]),
-                Paragraph(_pdf_money(tot_p, lang), styles["body_bold"]),
+                Paragraph(str(item.get("description", "")), styles["body"], max_width_mm=61),
+                Paragraph(_pdf_number(qty, lang), styles["body"]),
+                Paragraph(_pdf_money(u_price, lang), styles["body"], max_width_mm=40),
+                Paragraph(_pdf_money(tot_p, lang), styles["body_bold"], max_width_mm=40),
             ])
 
         col_w = [65 * mm, 25 * mm, 45 * mm, 45 * mm]
@@ -783,14 +856,16 @@ class PDFReportGenerator:
         total_amt = _money(invoice_data.get("total_amount", 0.0))
         paid_amt = _money(invoice_data.get("paid_amount", 0.0))
         rem_balance = _money(invoice_data.get("remaining_balance", 0.0))
-        tax_label = invoice_data.get("tax_name", "TVA")
+        # The company's own tax name is printed as entered; the default "TVA" follows the document language.
+        tax_name = invoice_data.get("tax_name") or company_profile.get("tax_name") or "TVA"
+        tax_label = tax_name if tax_name != "TVA" else L["tax_default"]
 
         tot_data = [
-            [Paragraph(L["subtotal"], styles["body"], max_width_mm=53), Paragraph(_pdf_money(subtotal, lang), styles["body_bold"])],
-            [Paragraph(f"{tax_label} ({tax_rate:.1f}%):", styles["body"], max_width_mm=53), Paragraph(_pdf_money(tax_amt, lang), styles["body_bold"])],
-            [Paragraph(f"<b>{L['total']}</b>", styles["body"], max_width_mm=53), Paragraph(f"<b>{_pdf_money(total_amt, lang)}</b>", styles["body_bold"])],
-            [Paragraph(L["paid"], styles["body"], max_width_mm=53), Paragraph(_pdf_money(paid_amt, lang), styles["body"])],
-            [Paragraph(f"<b>{L['balance']}:</b>", styles["body_bold"], max_width_mm=53), Paragraph(f"<b>{_pdf_money(rem_balance, lang)}</b>", styles["body_bold"])],
+            [Paragraph(L["subtotal"], styles["body"], max_width_mm=53), Paragraph(_pdf_money(subtotal, lang), styles["body_bold"], max_width_mm=31)],
+            [Paragraph(f"{tax_label} ({_pdf_number(tax_rate, lang, 1)}%):", styles["body"], max_width_mm=53), Paragraph(_pdf_money(tax_amt, lang), styles["body_bold"], max_width_mm=31)],
+            [Paragraph(f"<b>{L['total']}</b>", styles["body"], max_width_mm=53), Paragraph(f"<b>{_pdf_money(total_amt, lang)}</b>", styles["body_bold"], max_width_mm=31)],
+            [Paragraph(L["paid"], styles["body"], max_width_mm=53), Paragraph(_pdf_money(paid_amt, lang), styles["body"], max_width_mm=31)],
+            [Paragraph(f"<b>{L['balance']}:</b>", styles["body_bold"], max_width_mm=53), Paragraph(f"<b>{_pdf_money(rem_balance, lang)}</b>", styles["body_bold"], max_width_mm=31)],
         ]
         tot_table = Table(tot_data, colWidths=[55 * mm, 35 * mm], hAlign="RIGHT")
         tot_table.setStyle(TableStyle([
@@ -836,13 +911,14 @@ class PDFReportGenerator:
         doc = SimpleDocTemplate(output_path, pagesize=A4, leftMargin=15*mm, rightMargin=15*mm, topMargin=15*mm, bottomMargin=15*mm)
         styles = self._get_styles()
         story = []
-        lang = str(payment_data.get("language") or company_profile.get("language") or "fr").lower()
+        lang = _document_language(payment_data, company_profile)
+        _set_document_direction(lang)
         L = _doc_labels(lang)
 
         c_name = company_profile.get("company_name", "FRIGO MANAGER")
-        c_addr = company_profile.get("company_address", "Zone Industrielle, Algérie")
+        c_addr = company_profile.get("company_address", "")
         c_phone = company_profile.get("company_phone", "")
-        story.append(Paragraph(f"<b>{c_name}</b><br/>{c_addr} | Tél: {c_phone}", styles["subtitle"]))
+        story.append(Paragraph(_company_header(c_name, _join_parts(c_addr, _labelled(L["phone"], c_phone))), styles["subtitle"]))
         story.append(Spacer(1, 4*mm))
         story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#2B6CB0")))
         story.append(Spacer(1, 4*mm))
@@ -852,16 +928,16 @@ class PDFReportGenerator:
         story.append(Spacer(1, 6*mm))
 
         cust = payment_data.get("customer", {})
-        cust_name = cust.get("name", "Client") if isinstance(cust, dict) else str(cust)
+        cust_name = cust.get("name", L["customer"]) if isinstance(cust, dict) else str(cust)
         p_date = payment_data.get("payment_date", date.today())
         p_amt = _money(payment_data.get("amount", 0.0))
         p_method = payment_data.get("payment_method", "ESPECES")
         p_ref = payment_data.get("reference_number", payment_data.get("reference", "N/A")) or "N/A"
-        p_notes = payment_data.get("notes", "") or "Règlement prestations de stockage frigorifique"
+        p_notes = payment_data.get("notes", "") or L["payment_note"]
 
         recu_data = [
-            [Paragraph(f"<b>{L['customer']}:</b> {cust_name}", styles["body"]), Paragraph(f"<b>{L['invoice_date']}:</b> {p_date}", styles["body"])],
-            [Paragraph(f"<b>{L['method']}:</b> {p_method}", styles["body"]), Paragraph(f"<b>{L['reference']}:</b> {p_ref}", styles["body"])],
+            [Paragraph(f"<b>{L['customer']}:</b> {cust_name}", styles["body"]), Paragraph(f"<b>{L['payment_date']}:</b> {p_date}", styles["body"])],
+            [Paragraph(f"<b>{L['method']}:</b> {_payment_method_label(p_method, lang)}", styles["body"]), Paragraph(f"<b>{L['reference']}:</b> {p_ref}", styles["body"])],
             [Paragraph(f"<b>{L['amount']}:</b>", styles["body"]), Paragraph(f"<b>{_pdf_money(p_amt, lang)}</b>", styles["body_bold"])],
             [Paragraph(f"<b>{L['notes']}:</b>", styles["body"]), Paragraph(f"{p_notes}", styles["body"])],
         ]
@@ -970,7 +1046,7 @@ class PDFReportGenerator:
                 "invoice_number": getattr(invoice, "invoice_number", "FAC-000"),
                 "issue_date": str(getattr(invoice, "issue_date", getattr(invoice, "invoice_date", date.today()))),
                 "due_date": _or_dash(getattr(invoice, "due_date", getattr(invoice, "payment_due_date", None))),
-                "status": _status_label(getattr(invoice, "status", "ISSUED")),
+                "status": getattr(invoice, "status", "ISSUED"),
                 "subtotal": getattr(invoice, "subtotal", 0.0),
                 "tax_rate": getattr(invoice, "tax_rate", 0.0),
                 "tax_amount": getattr(invoice, "tax_amount", 0.0),

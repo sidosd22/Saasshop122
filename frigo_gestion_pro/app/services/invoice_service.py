@@ -25,6 +25,50 @@ from frigo_gestion_pro.app.security.validator import (
 from frigo_gestion_pro.app.utils.logger import logger
 from frigo_gestion_pro.app.utils.text import strip_bidi_controls
 
+# Texts written into an invoice when it is created, in the application language.
+_INVOICE_TEXT = {
+    "fr": {
+        "service": "Prestation Frigorifique {n}",
+        "product": "Marchandise Frigo",
+        "storage": "Stockage {product} - {weight} kg net ({days} {day_word} @ {price} {symbol})",
+        "notes": "Générée à partir du Bon de Sortie #{number}",
+    },
+    "ar": {
+        "service": "خدمة تبريد {n}",
+        "product": "بضاعة مبردة",
+        "storage": "تخزين {product} - {weight} كغ صافي ({days} {day_word} @ {price} {symbol})",
+        "notes": "أُنشئت من بون الخروج رقم {number}",
+    },
+    "en": {
+        "service": "Cold Storage Service {n}",
+        "product": "Cold Storage Goods",
+        "storage": "Storage {product} - {weight} kg net ({days} {day_word} @ {price} {symbol})",
+        "notes": "Generated from exit note #{number}",
+    },
+}
+_CURRENCY_SYMBOL_DEFAULTS = {"fr": "DA", "ar": "د.ج", "en": "DZD"}
+
+
+def _plain_number(value: Any, lang: str, decimals: int = 2) -> str:
+    """Number for a description: comma decimals in French, dot decimals otherwise."""
+    text = f"{float(value or 0):,.{decimals}f}"
+    return text.replace(",", " ").replace(".", ",") if lang == "fr" else text
+
+
+def _day_word(days: int, lang: str) -> str:
+    """Unit for a number of days, agreeing with the number."""
+    if lang == "ar":
+        if days == 1:
+            return "يوم"
+        if days == 2:
+            return "يومان"
+        if 3 <= days <= 10:
+            return "أيام"
+        return "يوماً"
+    if lang == "en":
+        return "day" if days == 1 else "days"
+    return "jour" if days == 1 else "jours"
+
 
 class InvoiceService:
     """Handles invoice drafting, tax calculation, PDF linkage, and customer ledger debits."""
@@ -65,6 +109,15 @@ class InvoiceService:
                 _ = [p.amount for p in inv.payments]
                 session.expunge(inv)
             return inv
+
+    def _app_language(self, session) -> str:
+        """Language of the texts written into new invoices: the application language."""
+        lang = str(self.settings_repo.get_value(session, "active_language", "fr") or "fr").lower()
+        return lang if lang in _INVOICE_TEXT else "fr"
+
+    def _currency_symbol(self, session, lang: str) -> str:
+        default = _CURRENCY_SYMBOL_DEFAULTS[lang]
+        return self.settings_repo.get_value(session, f"currency_symbol_{lang}", default) or default
 
     @require_permission(Permissions.INVOICES_CREATE)
     def create_invoice(
@@ -131,10 +184,13 @@ class InvoiceService:
 
             cent = Decimal("0.01")
             subtotal = Decimal("0.00")
+            texts = _INVOICE_TEXT[self._app_language(session)]
 
             for idx, it in enumerate(items_data):
-                desc = strip_bidi_controls(str(it.get("description", f"Prestation Frigorifique {idx+1}"))).strip()
-                desc = desc or f"Prestation Frigorifique {idx+1}"
+                default_desc = texts["service"].format(n=idx + 1)
+                raw_desc = it.get("description")
+                desc = strip_bidi_controls(str(raw_desc)).strip() if raw_desc is not None else ""
+                desc = desc or default_desc
                 qty = Decimal(str(validate_positive_number(it.get("quantity", 1), f"items[{idx}].quantity")))
                 u_price = Decimal(str(validate_positive_number(it.get("unit_price", 0), f"items[{idx}].unit_price", allow_zero=True)))
                 line_total = (qty * u_price).quantize(cent, rounding=ROUND_HALF_UP)
@@ -197,12 +253,20 @@ class InvoiceService:
                 session.expunge(existing_invoice)
                 return existing_invoice
 
+            lang = self._app_language(session)
+            texts = _INVOICE_TEXT[lang]
+            symbol = self._currency_symbol(session, lang)
             items = []
             for item in shipment.items:
-                p_name = item.product.name if item.product else "Marchandise Frigo"
-                desc = (
-                    f"Stockage {p_name} - {item.net_weight_kg:,.2f} kg net "
-                    f"({item.duration_days} jours @ {item.unit_price} {self.settings_repo.get_value(session, 'currency_code', 'DZD') or 'DZD'})"
+                p_name = item.product.name if item.product else texts["product"]
+                days = int(item.duration_days or 0)
+                desc = texts["storage"].format(
+                    product=p_name,
+                    weight=_plain_number(item.net_weight_kg, lang),
+                    days=days,
+                    day_word=_day_word(days, lang),
+                    price=_plain_number(item.unit_price, lang),
+                    symbol=symbol,
                 )
                 items.append({
                     "description": desc,
@@ -213,7 +277,7 @@ class InvoiceService:
             invoice = self.create_invoice(
                 customer_id=shipment.customer_id,
                 items_data=items,
-                notes=f"Générée à partir du Bon de Sortie #{shipment.shipment_number}",
+                notes=texts["notes"].format(number=shipment.shipment_number),
                 operator_username=operator_username,
                 source_shipment_id=shipment.id,
             )
