@@ -3,6 +3,7 @@ Professional PDF Document & Invoice Generator using ReportLab
 Supports Algerian commercial formatting, legal mentions, Freinte, and bilingual styling.
 """
 import os
+import re
 from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Dict, List, Optional
@@ -74,23 +75,47 @@ def _raqm_available() -> bool:
         return False
 
 
+# Latin words, numbers, dates, plates and references, such as 00000-16-000 or #BE-0001.
+_LTR_TOKEN = re.compile(r"#?[A-Za-z0-9]+(?:[-/.:,_][A-Za-z0-9]+)*")
+# Left-to-right mark: invisible, and it tells the bidi algorithm that a token is Latin.
+_LRM = "\u200e"
+
+
+def _mark_latin_tokens(text: str) -> str:
+    """Wrap each Latin token in left-to-right marks so bidi keeps its characters in order."""
+    return _LTR_TOKEN.sub(lambda m: f"{_LRM}{m.group(0)}{_LRM}", text)
+
+
 def _shape_arabic_for_basic_layout(text: str) -> str:
     """Reshape and reorder Arabic for Pillow's basic layout engine (no libraqm).
 
     Used on builds such as the default Windows wheels, where libraqm is absent.
-    Bidi isolate controls are removed first, and a shaping failure must not stop
-    the document: the cleaned text is returned unshaped instead.
+    Bidi isolate controls are removed first. Each Latin token is marked
+    left-to-right, because python-bidi would otherwise reverse sequences such as
+    00000-16-000 inside Arabic text. A shaping failure must not stop the document:
+    the cleaned text is returned unshaped instead.
     """
     import arabic_reshaper
     from bidi.algorithm import get_display
-    from frigo_gestion_pro.app.utils.text import strip_bidi_controls
 
     clean = strip_bidi_controls(text)
     try:
-        return get_display(arabic_reshaper.reshape(clean))
+        # base_dir="R": without it python-bidi takes the direction from a leading Latin
+        # word, so "Zone Industrielle | هاتف: 0550000000" would print left to right.
+        shaped = get_display(arabic_reshaper.reshape(_mark_latin_tokens(clean)), base_dir="R")
+        return shaped.replace(_LRM, "")
     except Exception as exc:  # AssertionError from python-bidi and similar
         logger.warning(f"Arabic shaping fallback used: {exc}")
         return clean
+
+
+def _prepare_arabic_for_raqm(text: str) -> str:
+    """Text for libraqm, which shapes and orders Arabic itself; only Latin tokens get marks.
+
+    Without the marks, raqm also reverses dates, plates and amounts inside Arabic
+    text (2026-12-10 printed as 10-12-2026). The marks have no visible glyph.
+    """
+    return _mark_latin_tokens(strip_bidi_controls(text))
 
 
 def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.0):
@@ -102,7 +127,6 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
     """
     from io import BytesIO
     import html as html_lib
-    import re
     from PIL import Image as PILImage, ImageDraw, ImageFont
     from reportlab.lib.utils import ImageReader
 
@@ -118,13 +142,15 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
 
     scale = 4
     font_px = max(28, int(style.fontSize * scale))
-    font = ImageFont.truetype(str(font_path), font_px)
     max_width_px = max(160, int(max_width_mm / 25.4 * 72 * scale))
     draw_probe = ImageDraw.Draw(PILImage.new("RGBA", (10, 10), (255, 255, 255, 0)))
     use_raqm = _raqm_available()
     # With libraqm, Pillow shapes and orders the text itself. Without it, the text
-    # is shaped beforehand and drawn with the basic layout engine.
-    shape = (lambda t: t) if use_raqm else _shape_arabic_for_basic_layout
+    # is shaped beforehand and drawn with the basic layout engine. The font must use
+    # the same engine, otherwise Pillow would reorder text that is already visual.
+    layout_engine = ImageFont.Layout.RAQM if use_raqm else ImageFont.Layout.BASIC
+    font = ImageFont.truetype(str(font_path), font_px, layout_engine=layout_engine)
+    shape = _prepare_arabic_for_raqm if use_raqm else _shape_arabic_for_basic_layout
     layout_kwargs = {"direction": "rtl", "language": "ar"} if use_raqm else {}
 
     # Wrap by measured RTL width, preserving explicit line breaks.
@@ -170,6 +196,7 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
     img = RLImage(buffer, width=width_pt, height=height_pt)
     img.hAlign = "RIGHT"
     return img
+
 
 def Paragraph(text: Any, style: ParagraphStyle, *args, **kwargs):
     """Drop-in Paragraph replacement with Arabic-safe rendering and cell-aware width.
@@ -239,6 +266,56 @@ def _doc_labels(lang: str) -> Dict[str, str]:
         "total_notice": "Arrêtée la présente facture à la somme TTC de",
         "cashier_sign": "Signature Caissier / Comptable", "customer_receipt_sign": "Signature Client / Déposant",
     }
+
+
+def _bon_labels(lang: str) -> Dict[str, str]:
+    """Labels of the delivery notes (bon d'entrée and bon de sortie) in French, Arabic or English."""
+    lang = (lang or "fr").lower()
+    if lang == "ar":
+        return {
+            "phone": "هاتف", "entry_title": "بون دخول إلى غرفة التبريد", "exit_title": "بون خروج من المخزون",
+            "customer": "الزبون", "entry_date": "تاريخ الدخول", "exit_date": "تاريخ الخروج",
+            "driver": "السائق", "driver_receiver": "السائق / المستلم", "plate": "رقم التسجيل",
+            "storage_days": "مدة التخزين", "days": "يوم", "calculated_fee": "الرسوم المحتسبة", "na": "غير متوفر",
+            "lot_no": "رقم الدفعة", "lot": "الدفعة", "product": "المنتج", "chamber": "الغرفة", "boxes": "الصناديق",
+            "gross_weight": "الوزن الإجمالي (كغ)", "shrinkage_rate": "نسبة الفاقد", "shrinkage_kg": "الفاقد (كغ)",
+            "net_weight": "الوزن الصافي (كغ)", "amount": "المبلغ", "total": "المجموع", "total_exit": "مجموع الخروج",
+            "sign_warehouse": "توقيع مسؤول المستودع / أمين المخزن", "sign_depositor": "توقيع المودع / الزبون وموافقته",
+            "sign_cold": "توقيع مسؤول غرفة التبريد", "sign_release": "توقيع الزبون وإبراء الذمة",
+        }
+    if lang == "en":
+        return {
+            "phone": "Tel", "entry_title": "COLD ROOM ENTRY NOTE", "exit_title": "STOCK EXIT NOTE",
+            "customer": "Customer", "entry_date": "Entry Date", "exit_date": "Exit Date",
+            "driver": "Driver", "driver_receiver": "Driver / Receiver", "plate": "Vehicle Plate",
+            "storage_days": "Storage Duration", "days": "days", "calculated_fee": "Calculated Fee", "na": "N/A",
+            "lot_no": "Lot No.", "lot": "Lot", "product": "Product", "chamber": "Chamber", "boxes": "Boxes",
+            "gross_weight": "Gross Weight (kg)", "shrinkage_rate": "Shrinkage Rate", "shrinkage_kg": "Shrinkage (kg)",
+            "net_weight": "Net Weight (kg)", "amount": "Amount", "total": "TOTAL", "total_exit": "TOTAL EXIT",
+            "sign_warehouse": "Warehouse Manager / Storekeeper Signature", "sign_depositor": "Depositor / Customer Signature & Approval",
+            "sign_cold": "Cold Room Manager Signature", "sign_release": "Customer Signature & Release",
+        }
+    return {
+        "phone": "Tél", "entry_title": "BON D'ENTRÉE EN CHAMBRE FROIDE", "exit_title": "BON DE SORTIE DE STOCK",
+        "customer": "Client", "entry_date": "Date d'Entrée", "exit_date": "Date de Sortie",
+        "driver": "Chauffeur", "driver_receiver": "Chauffeur / Réceptionnaire", "plate": "Matricule",
+        "storage_days": "Durée Stockage", "days": "jours", "calculated_fee": "Frais Calculés", "na": "N/A",
+        "lot_no": "N° Lot", "lot": "Lot", "product": "Produit", "chamber": "Chambre", "boxes": "Caisses",
+        "gross_weight": "Poids Brut (kg)", "shrinkage_rate": "Taux Freinte", "shrinkage_kg": "Freinte (kg)",
+        "net_weight": "Poids Net (kg)", "amount": "Montant", "total": "TOTAL", "total_exit": "TOTAL SORTIE",
+        "sign_warehouse": "Visa Responsable Entrepôt / Magasinier", "sign_depositor": "Signature & Accord Déposant / Client",
+        "sign_cold": "Visa Responsable Frigo", "sign_release": "Signature et Décharge Client",
+    }
+
+
+def _document_language(data: Optional[Dict[str, Any]] = None, company: Optional[Dict[str, Any]] = None) -> str:
+    """Language of a delivery note: an explicit value wins, otherwise the application language."""
+    for source in (data or {}, company or {}):
+        value = source.get("language")
+        if value:
+            return str(value).lower()
+    return (get_translator().current_locale or "fr").lower()
+
 
 def _pdf_money(value: Any, lang: str) -> str:
     """Render monetary values safely in narrow PDF cells; Arabic uses stable LTR code notation."""
@@ -355,7 +432,9 @@ class PDFReportGenerator:
         company_profile: Dict[str, str],
         output_path: str,
     ) -> str:
-        """Generates Bon d'Entrée (Receipt for initial storage deposit)."""
+        """Generates Bon d'Entrée (receipt for an initial storage deposit) in the application language."""
+        lang = _document_language(shipment_data, company_profile)
+        L = _bon_labels(lang)
         doc = SimpleDocTemplate(
             output_path,
             pagesize=A4,
@@ -375,7 +454,7 @@ class PDFReportGenerator:
 
         header_text = _company_header(
             c_name or "FRIGO MANAGER",
-            _join_parts(c_addr, _labelled("Tél", c_phone)),
+            _join_parts(c_addr, _labelled(L["phone"], c_phone)),
             _join_parts(_labelled("RC", c_rc), _labelled("NIF", c_nif)),
         )
         story.append(Paragraph(header_text, styles["subtitle"]))
@@ -383,17 +462,17 @@ class PDFReportGenerator:
         story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#2B6CB0")))
         story.append(Spacer(1, 4 * mm))
 
-        story.append(Paragraph(f"BON D'ENTRÉE EN CHAMBRE FROIDE #{shipment_data.get('shipment_number')}", styles["title"]))
+        story.append(Paragraph(f"{L['entry_title']} #{shipment_data.get('shipment_number')}", styles["title"]))
         story.append(Spacer(1, 4 * mm))
 
         info_data = [
             [
-                Paragraph(f"<b>Client:</b> {shipment_data.get('customer_name')}", styles["body"]),
-                Paragraph(f"<b>Date d'Entrée:</b> {shipment_data.get('shipment_date')}", styles["body"]),
+                Paragraph(f"<b>{L['customer']}:</b> {_or_dash(shipment_data.get('customer_name'))}", styles["body"], max_width_mm=84),
+                Paragraph(f"<b>{L['entry_date']}:</b> {_or_dash(shipment_data.get('shipment_date'))}", styles["body"], max_width_mm=84),
             ],
             [
-                Paragraph(f"<b>Chauffeur:</b> {shipment_data.get('driver_name', 'N/A')}", styles["body"]),
-                Paragraph(f"<b>Matricule:</b> {shipment_data.get('vehicle_plate', 'N/A')}", styles["body"]),
+                Paragraph(f"<b>{L['driver']}:</b> {shipment_data.get('driver_name') or L['na']}", styles["body"], max_width_mm=84),
+                Paragraph(f"<b>{L['plate']}:</b> {shipment_data.get('vehicle_plate') or L['na']}", styles["body"], max_width_mm=84),
             ],
         ]
         info_table = Table(info_data, colWidths=[90 * mm, 90 * mm])
@@ -406,31 +485,31 @@ class PDFReportGenerator:
         story.append(Spacer(1, 6 * mm))
 
         items_header = [
-            Paragraph("N° Lot", styles["header"]),
-            Paragraph("Produit", styles["header"]),
-            Paragraph("Chambre", styles["header"]),
-            Paragraph("Caisses", styles["header"]),
-            Paragraph("Poids Brut (kg)", styles["header"]),
-            Paragraph("Taux Freinte", styles["header"]),
+            Paragraph(L["lot_no"], styles["header"], max_width_mm=26),
+            Paragraph(L["product"], styles["header"], max_width_mm=41),
+            Paragraph(L["chamber"], styles["header"], max_width_mm=21),
+            Paragraph(L["boxes"], styles["header"], max_width_mm=21),
+            Paragraph(L["gross_weight"], styles["header"], max_width_mm=26),
+            Paragraph(L["shrinkage_rate"], styles["header"], max_width_mm=21),
         ]
         items_rows = [items_header]
 
         for item in shipment_data.get("items", []):
             items_rows.append([
-                Paragraph(str(item.get("batch_number", "")), styles["body"]),
-                Paragraph(str(item.get("product_name", "")), styles["body"]),
-                Paragraph(str(item.get("chamber_code", "")), styles["body"]),
-                Paragraph(str(item.get("box_count", 0)), styles["body"]),
-                Paragraph(format_weight(item.get("weight_kg", 0.0)), styles["body_bold"]),
-                Paragraph(f"{float(item.get('freinte_percentage', 0.0)):.1f} %", styles["body"]),
+                Paragraph(_or_dash(item.get("batch_number")), styles["body"], max_width_mm=26),
+                Paragraph(_or_dash(item.get("product_name")), styles["body"], max_width_mm=41),
+                Paragraph(_or_dash(item.get("chamber_code")), styles["body"], max_width_mm=21),
+                Paragraph(str(item.get("box_count", 0)), styles["body"], max_width_mm=21),
+                Paragraph(format_weight(item.get("weight_kg", 0.0), locale=lang), styles["body_bold"], max_width_mm=26),
+                Paragraph(f"{float(item.get('freinte_percentage', 0.0)):.1f} %", styles["body"], max_width_mm=21),
             ])
 
         items_rows.append([
-            Paragraph("<b>TOTAL</b>", styles["body_bold"]),
+            Paragraph(f"<b>{L['total']}</b>", styles["body_bold"], max_width_mm=26),
             Paragraph("", styles["body"]),
             Paragraph("", styles["body"]),
-            Paragraph(f"<b>{shipment_data.get('total_box_count', 0)}</b>", styles["body_bold"]),
-            Paragraph(f"<b>{format_weight(shipment_data.get('total_weight_kg', 0.0))}</b>", styles["body_bold"]),
+            Paragraph(f"<b>{shipment_data.get('total_box_count', 0)}</b>", styles["body_bold"], max_width_mm=21),
+            Paragraph(f"<b>{format_weight(shipment_data.get('total_weight_kg', 0.0), locale=lang)}</b>", styles["body_bold"], max_width_mm=26),
             Paragraph("", styles["body"]),
         ])
 
@@ -447,8 +526,8 @@ class PDFReportGenerator:
 
         sig_data = [
             [
-                Paragraph("<b>Visa Responsable Entrepôt / Magasinier</b>", styles["body"]),
-                Paragraph("<b>Signature & Accord Déposant / Client</b>", styles["body"]),
+                Paragraph(f"<b>{L['sign_warehouse']}</b>", styles["body"], max_width_mm=84),
+                Paragraph(f"<b>{L['sign_depositor']}</b>", styles["body"], max_width_mm=84),
             ],
             [
                 Paragraph("<br/><br/><br/>___________________________", styles["body"]),
@@ -468,7 +547,9 @@ class PDFReportGenerator:
         company_profile: Dict[str, str],
         output_path: str,
     ) -> str:
-        """Generates Bon de Sortie (Receipt showing exit, duration, freinte deduction, and billing)."""
+        """Generates Bon de Sortie (exit receipt with duration, shrinkage deduction and billing) in the application language."""
+        lang = _document_language(shipment_data, company_profile)
+        L = _bon_labels(lang)
         doc = SimpleDocTemplate(
             output_path,
             pagesize=A4,
@@ -488,7 +569,7 @@ class PDFReportGenerator:
 
         header_text = _company_header(
             c_name or "FRIGO MANAGER",
-            _join_parts(c_addr, _labelled("Tél", c_phone)),
+            _join_parts(c_addr, _labelled(L["phone"], c_phone)),
             _join_parts(_labelled("RC", c_rc), _labelled("NIF", c_nif)),
         )
         story.append(Paragraph(header_text, styles["subtitle"]))
@@ -496,21 +577,21 @@ class PDFReportGenerator:
         story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#C53030")))
         story.append(Spacer(1, 4 * mm))
 
-        story.append(Paragraph(f"BON DE SORTIE DE STOCK #{shipment_data.get('shipment_number')}", styles["title"]))
+        story.append(Paragraph(f"{L['exit_title']} #{shipment_data.get('shipment_number')}", styles["title"]))
         story.append(Spacer(1, 4 * mm))
 
         info_data = [
             [
-                Paragraph(f"<b>Client:</b> {shipment_data.get('customer_name')}", styles["body"]),
-                Paragraph(f"<b>Date de Sortie:</b> {shipment_data.get('shipment_date')}", styles["body"]),
+                Paragraph(f"<b>{L['customer']}:</b> {_or_dash(shipment_data.get('customer_name'))}", styles["body"], max_width_mm=84),
+                Paragraph(f"<b>{L['exit_date']}:</b> {_or_dash(shipment_data.get('shipment_date'))}", styles["body"], max_width_mm=84),
             ],
             [
-                Paragraph(f"<b>Chauffeur / Réceptionnaire:</b> {shipment_data.get('driver_name', 'N/A')}", styles["body"]),
-                Paragraph(f"<b>Matricule:</b> {shipment_data.get('vehicle_plate', 'N/A')}", styles["body"]),
+                Paragraph(f"<b>{L['driver_receiver']}:</b> {shipment_data.get('driver_name') or L['na']}", styles["body"], max_width_mm=84),
+                Paragraph(f"<b>{L['plate']}:</b> {shipment_data.get('vehicle_plate') or L['na']}", styles["body"], max_width_mm=84),
             ],
             [
-                Paragraph(f"<b>Durée Stockage:</b> {shipment_data.get('duration_days', 0)} jours", styles["body"]),
-                Paragraph(f"<b>Frais Calculés:</b> {format_currency(shipment_data.get('calculated_fee', 0.0))}", styles["body_bold"]),
+                Paragraph(f"<b>{L['storage_days']}:</b> {shipment_data.get('duration_days') or 0} {L['days']}", styles["body"], max_width_mm=84),
+                Paragraph(f"<b>{L['calculated_fee']}:</b> {_pdf_money(shipment_data.get('calculated_fee', 0.0), lang)}", styles["body_bold"], max_width_mm=84),
             ],
         ]
         info_table = Table(info_data, colWidths=[90 * mm, 90 * mm])
@@ -523,35 +604,35 @@ class PDFReportGenerator:
         story.append(Spacer(1, 6 * mm))
 
         items_header = [
-            Paragraph("Lot", styles["header"]),
-            Paragraph("Produit", styles["header"]),
-            Paragraph("Caisses", styles["header"]),
-            Paragraph("Poids Brut (kg)", styles["header"]),
-            Paragraph("Freinte (kg)", styles["header"]),
-            Paragraph("Poids Net (kg)", styles["header"]),
-            Paragraph(f"Montant ({_currency_code(shipment_data)})", styles["header"]),
+            Paragraph(L["lot"], styles["header"], max_width_mm=21),
+            Paragraph(L["product"], styles["header"], max_width_mm=31),
+            Paragraph(L["boxes"], styles["header"], max_width_mm=14),
+            Paragraph(L["gross_weight"], styles["header"], max_width_mm=22),
+            Paragraph(L["shrinkage_kg"], styles["header"], max_width_mm=20),
+            Paragraph(L["net_weight"], styles["header"], max_width_mm=22),
+            Paragraph(f"{L['amount']} ({_currency_code(shipment_data)})", styles["header"], max_width_mm=22),
         ]
         items_rows = [items_header]
 
         for item in shipment_data.get("items", []):
             items_rows.append([
-                Paragraph(str(item.get("batch_number", "")), styles["body"]),
-                Paragraph(str(item.get("product_name", "")), styles["body"]),
-                Paragraph(str(item.get("box_count", 0)), styles["body"]),
-                Paragraph(format_weight(item.get("weight_kg", 0.0)), styles["body"]),
-                Paragraph(format_weight(item.get("freinte_weight_kg", 0.0)), styles["body"]),
-                Paragraph(format_weight(item.get("net_weight_kg", 0.0)), styles["body_bold"]),
-                Paragraph(format_currency(item.get("line_total", 0.0)), styles["body"]),
+                Paragraph(_or_dash(item.get("batch_number")), styles["body"], max_width_mm=21),
+                Paragraph(_or_dash(item.get("product_name")), styles["body"], max_width_mm=31),
+                Paragraph(str(item.get("box_count", 0)), styles["body"], max_width_mm=14),
+                Paragraph(format_weight(item.get("weight_kg", 0.0), locale=lang), styles["body"], max_width_mm=22),
+                Paragraph(format_weight(item.get("freinte_weight_kg", 0.0), locale=lang), styles["body"], max_width_mm=20),
+                Paragraph(format_weight(item.get("net_weight_kg", 0.0), locale=lang), styles["body_bold"], max_width_mm=22),
+                Paragraph(_pdf_money(item.get("line_total", 0.0), lang), styles["body"], max_width_mm=22),
             ])
 
         items_rows.append([
-            Paragraph("<b>TOTAL SORTIE</b>", styles["body_bold"]),
+            Paragraph(f"<b>{L['total_exit']}</b>", styles["body_bold"], max_width_mm=21),
             Paragraph("", styles["body"]),
-            Paragraph(f"<b>{shipment_data.get('total_box_count', 0)}</b>", styles["body_bold"]),
-            Paragraph(f"<b>{format_weight(shipment_data.get('total_weight_kg', 0.0))}</b>", styles["body_bold"]),
-            Paragraph(f"<b>{format_weight(shipment_data.get('freinte_kg', 0.0))}</b>", styles["body_bold"]),
-            Paragraph(f"<b>{format_weight(shipment_data.get('net_weight_kg', 0.0))}</b>", styles["body_bold"]),
-            Paragraph(f"<b>{format_currency(shipment_data.get('calculated_fee', 0.0))}</b>", styles["body_bold"]),
+            Paragraph(f"<b>{shipment_data.get('total_box_count', 0)}</b>", styles["body_bold"], max_width_mm=14),
+            Paragraph(f"<b>{format_weight(shipment_data.get('total_weight_kg', 0.0), locale=lang)}</b>", styles["body_bold"], max_width_mm=22),
+            Paragraph(f"<b>{format_weight(shipment_data.get('freinte_kg', 0.0), locale=lang)}</b>", styles["body_bold"], max_width_mm=20),
+            Paragraph(f"<b>{format_weight(shipment_data.get('net_weight_kg', 0.0), locale=lang)}</b>", styles["body_bold"], max_width_mm=22),
+            Paragraph(f"<b>{_pdf_money(shipment_data.get('calculated_fee', 0.0), lang)}</b>", styles["body_bold"], max_width_mm=22),
         ])
 
         col_w = [25 * mm, 35 * mm, 18 * mm, 26 * mm, 24 * mm, 26 * mm, 26 * mm]
@@ -567,8 +648,8 @@ class PDFReportGenerator:
 
         sig_data = [
             [
-                Paragraph("<b>Visa Responsable Frigo</b>", styles["body"]),
-                Paragraph("<b>Signature et Décharge Client</b>", styles["body"]),
+                Paragraph(f"<b>{L['sign_cold']}</b>", styles["body"], max_width_mm=84),
+                Paragraph(f"<b>{L['sign_release']}</b>", styles["body"], max_width_mm=84),
             ],
             [
                 Paragraph("<br/><br/><br/>___________________________", styles["body"]),
@@ -723,7 +804,7 @@ class PDFReportGenerator:
 
         notice = (
             f"<i>{L['total_notice']} : "
-            f"<b>{format_currency(total_amt)}</b>.</i>"
+            f"<b>{_pdf_money(total_amt, lang)}</b>.</i>"
         )
         story.append(Paragraph(notice, styles["body"]))
         story.append(Spacer(1, 10 * mm))
@@ -794,7 +875,7 @@ class PDFReportGenerator:
         story.append(t)
         story.append(Spacer(1, 10*mm))
 
-        story.append(Paragraph(f"<i>{L['amount']} : <b>{format_currency(p_amt)}</b></i>", styles["body"]))
+        story.append(Paragraph(f"<i>{L['amount']} : <b>{_pdf_money(p_amt, lang)}</b></i>", styles["body"]))
         story.append(Spacer(1, 12*mm))
 
         sig_data = [

@@ -28,15 +28,20 @@ Correctness
 - Invoice line descriptions are stored without invisible bidi controls.
 - Invoice and delivery-note headers omit empty phone, e-mail, RC and NIF fields instead of printing dangling labels.
 - Home screen version badge shows the real application version (1.1.2) in French, Arabic and English; the stale "v3.0 Enterprise" labels are removed.
+- Delivery notes (bon d'entrée and bon de sortie) print in French, Arabic or English, following the application language. Titles, table headers, signature lines and the "N/A" placeholders are translated, and empty customer, date, lot or product fields print a dash instead of "None".
+- Arabic PDFs keep Latin tokens (dates, vehicle plates, references and amounts such as 2026-12-10, 00000-16-000 and 5,000.00 DZD) in their correct order, both with libraqm and on builds without it.
+- Arabic lines that start with a Latin word (for example a company address written in French) keep their right-to-left order on builds without libraqm.
+- The amount sentence under an invoice total and the payment receipt amount use the invoice language, not the interface language.
 
 Tests
-- 54 automated tests (25 previous + 29 in `tests/test_attack_hardening.py`), all passing.
+- 63 automated tests (25 previous + 29 in `tests/test_attack_hardening.py` + 9 in `tests/test_delivery_notes.py`), all passing.
 - Offscreen Qt smoke tests: main window builds in French, Arabic and English; first-run owner setup completes end to end.
 
 Known limits
 - The licence check is enforced in the desktop client. As with any offline desktop product, a determined user with the source can bypass it; protect distribution with code signing and binary packaging.
 - Windows GUI and EXE launch still require verification on Windows with PySide6.
-- Invoices print in French unless the document language is set; no invoice-language setting exists in the interface yet. Delivery notes (bons d'entrée and de sortie) are French-only.
+- Invoices print in French unless the document language is set; no invoice-language setting exists in the interface yet. Delivery notes follow the application language; they have no separate setting.
+- Arabic text in PDFs is embedded as an image: it prints sharply, but it cannot be selected or searched in a PDF viewer.
 
 ## v1.1.1 — Branding Release
 
