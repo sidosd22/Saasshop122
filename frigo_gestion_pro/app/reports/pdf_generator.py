@@ -25,7 +25,7 @@ from reportlab.platypus import (
 )
 from frigo_gestion_pro.app.config.settings import APP_PATHS
 from frigo_gestion_pro.app.i18n.translator import get_translator
-from frigo_gestion_pro.app.utils.helpers import currency_symbol, format_currency, format_weight
+from frigo_gestion_pro.app.utils.helpers import currency_symbol, format_currency, format_date, format_weight
 from frigo_gestion_pro.app.utils.logger import logger
 from frigo_gestion_pro.app.utils.text import strip_bidi_controls
 
@@ -275,6 +275,7 @@ def _doc_labels(lang: str) -> Dict[str, str]:
             "number": "رقم", "phone": "هاتف", "email": "البريد الإلكتروني",
             "line_total": "الإجمالي قبل الضريبة", "tax_default": "الرسم على القيمة المضافة",
             "payment_date": "تاريخ الدفع", "payment_note": "سداد خدمات التخزين المبرد",
+            "na": "غير متوفر",
         }
     if lang == "en":
         return {
@@ -290,20 +291,22 @@ def _doc_labels(lang: str) -> Dict[str, str]:
             "number": "No.", "phone": "Tel", "email": "Email",
             "line_total": "Total Excl. Tax", "tax_default": "VAT",
             "payment_date": "Payment Date", "payment_note": "Payment for cold storage services",
+            "na": "N/A",
         }
     return {
         "invoice": "FACTURE", "payment_receipt": "REÇU DE PAIEMENT", "customer": "Client", "company": "Société", "individual": "Particulier",
         "address": "Adresse", "tax_id": "Identifiant fiscal", "invoice_date": "Date de facture",
         "due_date": "Date d'échéance", "status": "Statut", "description": "Désignation des prestations",
-        "quantity": "Quantité", "unit_price": "Prix Unit. HT", "subtotal": "Total Hors Taxes (HT)",
-        "tax": "Taxe", "total": "TOTAL TTC", "paid": "Montant Payé", "balance": "SOLDE RESTANT DÛ",
-        "amount": "Montant Encaissé", "method": "Mode de Paiement", "reference": "Référence", "notes": "Observations",
-        "company_sign": "Cachet et Signature de l'Entreprise", "customer_sign": "Accusé de Réception Client",
+        "quantity": "Quantité", "unit_price": "Prix unit. HT", "subtotal": "Total hors taxes (HT)",
+        "tax": "Taxe", "total": "TOTAL TTC", "paid": "Montant payé", "balance": "SOLDE RESTANT DÛ",
+        "amount": "Montant encaissé", "method": "Mode de paiement", "reference": "Référence", "notes": "Observations",
+        "company_sign": "Cachet et signature de l'entreprise", "customer_sign": "Accusé de réception client",
         "total_notice": "Arrêtée la présente facture à la somme TTC de",
         "cashier_sign": "Signature Caissier / Comptable", "customer_receipt_sign": "Signature Client / Déposant",
         "number": "N°", "phone": "Tél", "email": "Email",
         "line_total": "Total HT", "tax_default": "TVA",
         "payment_date": "Date de paiement", "payment_note": "Règlement prestations de stockage frigorifique",
+        "na": "Non renseigné",
     }
 
 
@@ -336,14 +339,14 @@ def _bon_labels(lang: str) -> Dict[str, str]:
         }
     return {
         "phone": "Tél", "entry_title": "BON D'ENTRÉE EN CHAMBRE FROIDE", "exit_title": "BON DE SORTIE DE STOCK",
-        "customer": "Client", "entry_date": "Date d'Entrée", "exit_date": "Date de Sortie",
-        "driver": "Chauffeur", "driver_receiver": "Chauffeur / Réceptionnaire", "plate": "Matricule",
-        "storage_days": "Durée Stockage", "days": "jours", "calculated_fee": "Frais Calculés", "na": "N/A",
-        "lot_no": "N° Lot", "lot": "Lot", "product": "Produit", "chamber": "Chambre", "boxes": "Caisses",
-        "gross_weight": "Poids Brut (kg)", "shrinkage_rate": "Taux Freinte", "shrinkage_kg": "Freinte (kg)",
-        "net_weight": "Poids Net (kg)", "amount": "Montant", "total": "TOTAL", "total_exit": "TOTAL SORTIE",
-        "sign_warehouse": "Visa Responsable Entrepôt / Magasinier", "sign_depositor": "Signature & Accord Déposant / Client",
-        "sign_cold": "Visa Responsable Frigo", "sign_release": "Signature et Décharge Client",
+        "customer": "Client", "entry_date": "Date d'entrée", "exit_date": "Date de sortie",
+        "driver": "Chauffeur", "driver_receiver": "Chauffeur / réceptionnaire", "plate": "Matricule",
+        "storage_days": "Durée de stockage", "days": "jours", "calculated_fee": "Frais calculés", "na": "Non renseigné",
+        "lot_no": "N° lot", "lot": "Lot", "product": "Produit", "chamber": "Chambre", "boxes": "Caisses",
+        "gross_weight": "Poids brut (kg)", "shrinkage_rate": "Taux de freinte", "shrinkage_kg": "Freinte (kg)",
+        "net_weight": "Poids net (kg)", "amount": "Montant", "total": "TOTAL", "total_exit": "TOTAL SORTIE",
+        "sign_warehouse": "Visa responsable entrepôt / magasinier", "sign_depositor": "Signature et accord du déposant / client",
+        "sign_cold": "Visa responsable frigo", "sign_release": "Signature et décharge client",
     }
 
 
@@ -373,6 +376,32 @@ def _or_dash(value) -> str:
         return "-"
     text = str(value).strip()
     return text if text and text.lower() != "none" else "-"
+
+
+def _pdf_date(value: Any) -> str:
+    """A date in the format chosen in the settings (DD/MM/YYYY by default). Empty values show a dash.
+
+    Accepts date objects and ISO text such as 2026-12-10. Other text, such as 30/09/2026, is printed as it is.
+    """
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return "-"
+        try:
+            value = date.fromisoformat(text[:10])
+        except ValueError:
+            return _or_dash(text)
+    if isinstance(value, datetime):
+        value = value.date()
+    if isinstance(value, date):
+        return format_date(value, locale="en")
+    return _or_dash(value)
+
+
+def _reference_text(data: Dict[str, Any], labels: Dict[str, str]) -> str:
+    """Payment reference, or the 'not provided' word of the document language when it is empty."""
+    text = str(data.get("reference_number") or data.get("reference") or "").strip()
+    return text or labels["na"]
 
 
 def _labelled(label: str, value) -> str:
@@ -548,13 +577,13 @@ class PDFReportGenerator:
         story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#2B6CB0")))
         story.append(Spacer(1, 4 * mm))
 
-        story.append(Paragraph(f"{L['entry_title']} #{shipment_data.get('shipment_number')}", styles["title"]))
+        story.append(Paragraph(f"{L['entry_title']} #{shipment_data.get('shipment_number') or '-'}", styles["title"]))
         story.append(Spacer(1, 4 * mm))
 
         info_data = [
             [
                 Paragraph(f"<b>{L['customer']}:</b> {_or_dash(shipment_data.get('customer_name'))}", styles["body"], max_width_mm=84),
-                Paragraph(f"<b>{L['entry_date']}:</b> {_or_dash(shipment_data.get('shipment_date'))}", styles["body"], max_width_mm=84),
+                Paragraph(f"<b>{L['entry_date']}:</b> {_pdf_date(shipment_data.get('shipment_date'))}", styles["body"], max_width_mm=84),
             ],
             [
                 Paragraph(f"<b>{L['driver']}:</b> {shipment_data.get('driver_name') or L['na']}", styles["body"], max_width_mm=84),
@@ -664,13 +693,13 @@ class PDFReportGenerator:
         story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#C53030")))
         story.append(Spacer(1, 4 * mm))
 
-        story.append(Paragraph(f"{L['exit_title']} #{shipment_data.get('shipment_number')}", styles["title"]))
+        story.append(Paragraph(f"{L['exit_title']} #{shipment_data.get('shipment_number') or '-'}", styles["title"]))
         story.append(Spacer(1, 4 * mm))
 
         info_data = [
             [
                 Paragraph(f"<b>{L['customer']}:</b> {_or_dash(shipment_data.get('customer_name'))}", styles["body"], max_width_mm=84),
-                Paragraph(f"<b>{L['exit_date']}:</b> {_or_dash(shipment_data.get('shipment_date'))}", styles["body"], max_width_mm=84),
+                Paragraph(f"<b>{L['exit_date']}:</b> {_pdf_date(shipment_data.get('shipment_date'))}", styles["body"], max_width_mm=84),
             ],
             [
                 Paragraph(f"<b>{L['driver_receiver']}:</b> {shipment_data.get('driver_name') or L['na']}", styles["body"], max_width_mm=84),
@@ -809,8 +838,8 @@ class PDFReportGenerator:
                     styles["body"],
                 ),
                 Paragraph(
-                    f"<b>{L['invoice_date']}:</b> {_or_dash(invoice_data.get('issue_date', invoice_data.get('invoice_date')))}<br/>"
-                    f"<b>{L['due_date']}:</b> {_or_dash(invoice_data.get('due_date', invoice_data.get('payment_due_date')))}<br/>"
+                    f"<b>{L['invoice_date']}:</b> {_pdf_date(invoice_data.get('issue_date', invoice_data.get('invoice_date')))}<br/>"
+                    f"<b>{L['due_date']}:</b> {_pdf_date(invoice_data.get('due_date', invoice_data.get('payment_due_date')))}<br/>"
                     f"<b>{L['status']}:</b> {_status_label(invoice_data.get('status'), lang)}",
                     styles["body"],
                 ),
@@ -858,6 +887,7 @@ class PDFReportGenerator:
         items_table = Table(items_rows, colWidths=col_w)
         items_table.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#2C5282")),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("PADDING", (0, 0), (-1, -1), 5),
             ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E0")),
         ]))
@@ -884,6 +914,7 @@ class PDFReportGenerator:
         tot_table = Table(tot_data, colWidths=[55 * mm, 35 * mm], hAlign="RIGHT")
         tot_table.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#EDF2F7")),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("PADDING", (0, 0), (-1, -1), 4),
             ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E0")),
             ("BACKGROUND", (0, 2), (-1, 2), colors.HexColor("#BEE3F8")),
@@ -937,16 +968,16 @@ class PDFReportGenerator:
         story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#2B6CB0")))
         story.append(Spacer(1, 4*mm))
 
-        p_num = payment_data.get("payment_number", "REC-000")
+        p_num = payment_data.get("payment_number") or "REC-000"
         story.append(Paragraph(f"{L['payment_receipt']} #{p_num}", styles["title"]))
         story.append(Spacer(1, 6*mm))
 
         cust = payment_data.get("customer", {})
-        cust_name = cust.get("name", L["customer"]) if isinstance(cust, dict) else str(cust)
-        p_date = payment_data.get("payment_date", date.today())
+        cust_name = _or_dash(cust.get("name")) if isinstance(cust, dict) else _or_dash(cust)
+        p_date = _pdf_date(payment_data.get("payment_date", date.today()))
         p_amt = _money(payment_data.get("amount", 0.0))
         p_method = payment_data.get("payment_method", "ESPECES")
-        p_ref = payment_data.get("reference_number", payment_data.get("reference", "N/A")) or "N/A"
+        p_ref = _reference_text(payment_data, L)
         p_notes = payment_data.get("notes", "") or L["payment_note"]
 
         recu_data = [
@@ -985,7 +1016,7 @@ class PDFReportGenerator:
         company_info = company_info or {}
         items = []
         for i in getattr(shipment, "items", []):
-            batch_num = i.batch.batch_number if getattr(i, "batch", None) else getattr(i, "batch_number", "N/A")
+            batch_num = i.batch.batch_number if getattr(i, "batch", None) else getattr(i, "batch_number", "")
             prod_name = i.product.name if getattr(i, "product", None) else getattr(i, "product_name", "")
             chamb_code = i.chamber.code if getattr(i, "chamber", None) else getattr(i, "chamber_code", "")
             items.append({
@@ -996,14 +1027,14 @@ class PDFReportGenerator:
                 "weight_kg": getattr(i, "weight_kg", 0.0),
                 "freinte_percentage": getattr(i, "freinte_percentage", 0.0),
             })
-        
-        cust_name = shipment.customer.name if getattr(shipment, "customer", None) else getattr(shipment, "customer_name", "N/A")
+
+        cust_name = shipment.customer.name if getattr(shipment, "customer", None) else getattr(shipment, "customer_name", "")
         data = {
-            "shipment_number": getattr(shipment, "shipment_number", "N/A"),
+            "shipment_number": getattr(shipment, "shipment_number", None),
             "customer_name": cust_name,
             "shipment_date": str(getattr(shipment, "shipment_date", date.today())),
-            "driver_name": getattr(shipment, "driver_name", "N/A"),
-            "vehicle_plate": getattr(shipment, "vehicle_plate", "N/A"),
+            "driver_name": getattr(shipment, "driver_name", None),
+            "vehicle_plate": getattr(shipment, "vehicle_plate", None),
             "total_weight_kg": getattr(shipment, "total_weight_kg", 0.0),
             "total_box_count": getattr(shipment, "total_box_count", 0),
             "items": items,
@@ -1101,7 +1132,7 @@ class PDFReportGenerator:
         else:
             c = getattr(payment, "customer", None)
             data = {
-                "payment_number": getattr(payment, "payment_number", "N/A"),
+                "payment_number": getattr(payment, "payment_number", None),
                 "payment_date": str(getattr(payment, "payment_date", date.today())),
                 "amount": getattr(payment, "amount", 0.0),
                 "payment_method": getattr(payment, "payment_method", "ESPECES"),
@@ -1123,7 +1154,7 @@ class PDFReportGenerator:
 
         c_name = company_info.get("company_name", "FRIGO MANAGER")
         story.append(Paragraph(f"<b>{c_name}</b> - ÉTAT DES STOCKS EN CHAMBRE FROIDE", styles["title"]))
-        story.append(Paragraph(f"Date d'inventaire: {date.today().strftime('%d/%m/%Y')}", styles["subtitle"]))
+        story.append(Paragraph(f"Date d'inventaire: {_pdf_date(date.today())}", styles["subtitle"]))
         story.append(Spacer(1, 4*mm))
 
         headers = [
@@ -1188,7 +1219,7 @@ class PDFReportGenerator:
 
         c_name = company_info.get("company_name", "FRIGO MANAGER")
         story.append(Paragraph(f"<b>{c_name}</b> - ÉTAT DES CRÉANCES & BALANCES CLIENTS", styles["title"]))
-        story.append(Paragraph(f"Édité le : {date.today().strftime('%d/%m/%Y')}", styles["subtitle"]))
+        story.append(Paragraph(f"Édité le : {_pdf_date(date.today())}", styles["subtitle"]))
         story.append(Spacer(1, 4*mm))
 
         headers = [
@@ -1241,7 +1272,7 @@ class PDFReportGenerator:
 
         c_name = company_info.get("company_name", "FRIGO MANAGER")
         story.append(Paragraph(f"<b>{c_name}</b><br/>BILAN FINANCIER & RÉSULTAT D'EXPLOITATION", styles["title"]))
-        story.append(Paragraph(f"Période au : {date.today().strftime('%d/%m/%Y')}", styles["subtitle"]))
+        story.append(Paragraph(f"Période au : {_pdf_date(date.today())}", styles["subtitle"]))
         story.append(Spacer(1, 6*mm))
 
         if hasattr(summary, "to_dict"):

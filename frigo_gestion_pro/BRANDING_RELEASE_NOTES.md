@@ -40,9 +40,13 @@ Correctness
 - Payment receipts: the date is labelled "Payment date" (it was labelled "Invoice date"), payment modes are translated (Espèces / نقداً / Cash), and the default note follows the language.
 - The exit delivery note shows the same currency mark as its amounts (DA / د.ج / DZD) in its amount column header, instead of the ISO code.
 - Signature lines sit under their labels in Arabic documents (right-aligned, like the labels). The invoice header lists two legal identifiers per line, so a label never separates from its value.
+- Empty fields print the placeholder of their document: "Non renseigné" in French, "غير متوفر" in Arabic and "N/A" in English. A receipt without a reference, and a delivery note without a driver or vehicle plate, no longer prints an English "N/A" in a French or Arabic document.
+- Dates in invoices, delivery notes and payment receipts follow the date format chosen in Settings (DD/MM/YYYY by default). Before, they printed ISO dates such as 2026-12-10 whatever the setting.
+- French documents use sentence case in their labels, for example "Mode de paiement", "Montant payé", "Total hors taxes (HT)" and "Accusé de réception client". The delivery-note labels follow the same rule.
+- In Arabic invoices, the quantity and total cells are vertically centred next to the Arabic description, so each row lines up.
 
 Tests
-- 86 automated tests (25 previous + 29 in `tests/test_attack_hardening.py` + 9 in `tests/test_delivery_notes.py` + 17 in `tests/test_invoice_language.py` + 4 in `tests/test_pdf_direction.py` + 2 in `tests/test_invoice_header.py`), all passing.
+- 90 automated tests (25 previous + 29 in `tests/test_attack_hardening.py` + 9 in `tests/test_delivery_notes.py` + 17 in `tests/test_invoice_language.py` + 4 in `tests/test_pdf_direction.py` + 2 in `tests/test_invoice_header.py` + 4 in `tests/test_pdf_wording.py`), all passing.
 - Offscreen Qt smoke tests: main window builds in French, Arabic and English; first-run owner setup completes end to end.
 
 Known limits
@@ -50,6 +54,7 @@ Known limits
 - Windows GUI and EXE launch still require verification on Windows with PySide6.
 - Invoices, delivery notes and receipts follow the application language; there is no separate document-language setting yet. Storage and service lines written at invoice creation keep the language they were created in.
 - Arabic text in PDFs is embedded as an image: it prints sharply, but it cannot be selected or searched in a PDF viewer.
+- Reports other than invoices, receipts and delivery notes (the inventory report and the salary slip, for example) are still printed in French only.
 
 ## v1.1.1 — Branding Release
 
