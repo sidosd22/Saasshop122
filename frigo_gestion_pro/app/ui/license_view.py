@@ -3,7 +3,7 @@ Software Licensing & Machine Fingerprint Activation View
 """
 from datetime import datetime, timezone
 from typing import Optional
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
     QFormLayout,
@@ -23,8 +23,15 @@ from frigo_gestion_pro.app.services.license_service import LicenseService
 from frigo_gestion_pro.app.ui.widgets.header import PageHeader
 
 
+# Translation key; the translator fills in {edition} and {company}.
+ACTIVATION_SUCCESS_MESSAGE = "Félicitations ! Votre licence Frigo Gestion Pro ({edition}) est désormais activée pour {company}."
+
+
 class LicenseView(QWidget):
     """Machine Hardware ID Extraction, License Status & Key Activation."""
+
+    # Emitted after a key was activated, so a dialog hosting this view can close.
+    activated = Signal()
 
     def __init__(self, license_service: LicenseService, parent: Optional[QWidget] = None):
         super().__init__(parent)
@@ -45,7 +52,7 @@ class LicenseView(QWidget):
 
         self.header = PageHeader(
             title=self.translator.get("menu_license"),
-            subtitle="Identification machine matérielle, activation cryptographique Ed25519 et statut de licence",
+            subtitle=self.translator.translate_text("Identification machine matérielle, activation cryptographique Ed25519 et statut de licence"),
         )
         layout.addWidget(self.header)
 
@@ -169,8 +176,9 @@ class LicenseView(QWidget):
             QMessageBox.information(
                 self,
                 self.translator.get("Licence Validée"),
-                self.translator.get("Félicitations ! Votre licence Frigo Gestion Pro ({info.edition}) est désormais activée pour {info.company_name}."),
+                self.translator.get(ACTIVATION_SUCCESS_MESSAGE, edition=info.edition, company=info.company_name),
             )
             self.txt_license_key.clear()
+            self.activated.emit()
         except Exception as err:
             QMessageBox.critical(self, self.translator.get("Erreur d'Activation"), str(err))

@@ -24,10 +24,60 @@ def can_launch_application(license_manager=None) -> bool:
     return license_manager.is_license_valid()
 
 
+def ensure_licence_before_login(is_licensed, show_activation) -> bool:
+    """Return True once a valid licence is installed.
+
+    A new customer has no licence yet, and the machine ID needed to request one
+    is shown only on the activation screen. Activation therefore has to be
+    reachable before the login: when no valid licence is installed,
+    ``show_activation`` opens that screen, and the check is repeated after it closes.
+    """
+    if is_licensed():
+        return True
+    logger.info("No valid licence installed: opening the activation screen before login.")
+    show_activation()
+    return is_licensed()
+
+
+def _show_activation_dialog(db_manager, translator) -> None:
+    """Shows the licence screen (machine ID and key input) as a modal dialog.
+
+    The dialog closes by itself once a key has been activated.
+    """
+    from PySide6.QtWidgets import QDialog, QDialogButtonBox, QVBoxLayout
+    from frigo_gestion_pro.app.services.license_service import LicenseService
+    from frigo_gestion_pro.app.ui.license_view import LicenseView
+
+    dialog = QDialog()
+    dialog.setWindowTitle(translator.translate_text("Licence requise"))
+    dialog.setMinimumWidth(760)
+    layout = QVBoxLayout(dialog)
+    license_view = LicenseView(LicenseService(db_manager), dialog)
+    license_view.activated.connect(dialog.accept)
+    layout.addWidget(license_view)
+    buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+    buttons.button(QDialogButtonBox.StandardButton.Close).setText(translator.translate_text("Fermer"))
+    buttons.rejected.connect(dialog.reject)
+    layout.addWidget(buttons)
+    dialog.exec()
+
+
+def _refuse_launch_without_licence(translator) -> None:
+    """Explains that no valid licence is installed, then closes the application."""
+    from PySide6.QtWidgets import QMessageBox
+
+    QMessageBox.warning(
+        None,
+        translator.translate_text("Licence requise"),
+        translator.translate_text("Aucune licence valide n'est activée. Veuillez activer votre licence pour utiliser FrigoManager."),
+    )
+    sys.exit(0)
+
+
 def run_desktop_app():
     """Bootstraps PySide6 desktop runtime, database layer, authentication and main shell."""
     from PySide6.QtGui import QFont, QIcon
-    from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
+    from PySide6.QtWidgets import QApplication, QDialog
     from frigo_gestion_pro.app.ui.login_dialog import LoginDialog
     from frigo_gestion_pro.app.ui.main_window import MainWindow
     from frigo_gestion_pro.app.ui.styles import GLOBAL_STYLESHEET
@@ -65,6 +115,15 @@ def run_desktop_app():
     from frigo_gestion_pro.app.ui.message_localization import install as install_message_localization
     install_message_localization(translator)
 
+    # Paid/offline product: a valid licence is required. The activation screen
+    # comes before the login, because a new customer needs the machine ID shown there.
+    license_manager = LicenseManager()
+    if not ensure_licence_before_login(
+        is_licensed=lambda: can_launch_application(license_manager),
+        show_activation=lambda: _show_activation_dialog(db_manager, translator),
+    ):
+        _refuse_launch_without_licence(translator)
+
     # Launch Authentication or First-Run Setup Wizard
     login_dlg = LoginDialog(
         auth_service=auth_service,
@@ -82,15 +141,9 @@ def run_desktop_app():
 
     logger.info(f"User '{authenticated_user.username}' successfully authenticated. Launching main shell...")
 
-    # Paid/offline product gate: a valid cryptographic license is mandatory.
-    license_manager = LicenseManager()
+    # Second licence check, in case the licence was removed during the login.
     if not can_launch_application(license_manager):
-        QMessageBox.warning(
-            None,
-            translator.translate_text("Licence requise"),
-            translator.translate_text("Aucune licence valide n'est activée. Veuillez activer votre licence pour utiliser FrigoManager."),
-        )
-        sys.exit(0)
+        _refuse_launch_without_licence(translator)
 
     main_win = MainWindow(current_user=authenticated_user, db_manager=db_manager)
     main_win.showMaximized()

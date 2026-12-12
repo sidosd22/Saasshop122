@@ -484,7 +484,7 @@ _LITERAL_OVERRIDES.update({
     "Veuillez coller votre clé de licence.": {"fr": "Veuillez coller votre clé de licence.", "ar": "يرجى لصق مفتاح الترخيص.", "en": "Please paste your license key."},
     "Licence Validée": {"fr": "Licence Validée", "ar": "تم التحقق من الترخيص", "en": "License Validated"},
     "Erreur d'Activation": {"fr": "Erreur d'Activation", "ar": "خطأ في التفعيل", "en": "Activation Error"},
-    "Félicitations ! Votre licence Frigo Gestion Pro ({info.edition}) est désormais activée pour {info.company_name}.": {"fr": "Félicitations ! Votre licence Frigo Gestion Pro ({info.edition}) est désormais activée pour {info.company_name}.", "ar": "تهانينا! تم تفعيل ترخيص Frigo Gestion Pro ({info.edition}) للشركة {info.company_name}.", "en": "Congratulations! Your Frigo Gestion Pro license ({info.edition}) is now active for {info.company_name}."},
+    "Félicitations ! Votre licence Frigo Gestion Pro ({edition}) est désormais activée pour {company}.": {"fr": "Félicitations ! Votre licence Frigo Gestion Pro ({edition}) est désormais activée pour {company}.", "ar": "تهانينا! تم تفعيل ترخيص Frigo Gestion Pro ({edition}) للشركة {company}.", "en": "Congratulations! Your Frigo Gestion Pro license ({edition}) is now active for {company}."},
 
     "ID": {"fr": "ID", "ar": "المعرّف", "en": "ID"},
     "Désignation": {"fr": "Désignation", "ar": "التسمية", "en": "Product Name"},
@@ -736,6 +736,9 @@ _LITERAL_OVERRIDES.update({
     "Français (FR)": {"ar": "الفرنسية (FR)", "en": "French (FR)"},
     "Hygrométrie (%)": {"ar": "الرطوبة (%)", "en": "Humidity (%)"},
     "Identification machine matérielle, activation cryptographique Ed25519 et statut de licence": {"ar": "تعريف الجهاز، وتفعيل تشفير Ed25519، وحالة الترخيص", "en": "Hardware identification, Ed25519 cryptographic activation and licence status"},
+    "Licence requise": {"ar": "ترخيص مطلوب", "en": "Licence required"},
+    "Aucune licence valide n'est activée. Veuillez activer votre licence pour utiliser FrigoManager.": {"ar": "لم يتم تفعيل أي ترخيص صالح. يرجى تفعيل ترخيصك لاستخدام FrigoManager.", "en": "No valid licence is activated. Please activate your licence to use FrigoManager."},
+    "Fermer": {"ar": "إغلاق", "en": "Close"},
     "Inventaire des lots en chambre froide, suivi des poids et durées de conservation": {"ar": "جرد الدفعات في الغرف المبردة، ومتابعة الأوزان ومدد الحفظ", "en": "Cold-room lot inventory, weight and shelf-life tracking"},
     "Payé (DZD)": {"ar": "مدفوع (DZD)", "en": "Paid (DZD)"},
     "Registre des encaissements clients, imputation des factures et reçus de caisse": {"ar": "سجل تحصيل العملاء، وربط الفواتير وإيصالات الصندوق", "en": "Customer collections register, invoice allocation and cash receipts"},

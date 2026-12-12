@@ -18,6 +18,9 @@ Correctness
 - Document numbers (invoices, bons, receipts, expenses, transactions, lots) are allocated from the highest stored numeric suffix. Database errors are propagated instead of silently replaced by timestamp or random numbers.
 - Cancelling an invoice releases its exit shipment, so the shipment can be invoiced again.
 - Temperature readings cannot be post-dated or backdated, must be finite (and humidity 0-100), and are attributed to the authenticated operator.
+- Activation before login: a new customer with no valid licence reaches the activation screen (machine ID and key) before the login. Before this fix, activation lived inside the main window, which opens only after the licence check, so a fresh install could not be activated.
+- The licence success message shows the edition and company. It printed the raw `{info.edition}` and `{info.company_name}` placeholders in every language.
+- The activation screen, its close button and the "licence required" messages are translated (Arabic and English were showing French).
 - Employees with payroll history cannot be deleted (deactivate instead); chambers with temperature (HACCP) history cannot be deleted; customers with payments or shipments cannot be deleted.
 - Message boxes are localized: 26 previously French-only dialog texts now have Arabic and English copy.
 - Payroll: outstanding employee advances are recovered from the next salary payment. Only the net cash amount is booked as a salary expense, so advance plus net salary equals the amount due.
@@ -46,7 +49,7 @@ Correctness
 - In Arabic invoices, the quantity and total cells are vertically centred next to the Arabic description, so each row lines up.
 
 Tests
-- 90 automated tests (25 previous + 29 in `tests/test_attack_hardening.py` + 9 in `tests/test_delivery_notes.py` + 17 in `tests/test_invoice_language.py` + 4 in `tests/test_pdf_direction.py` + 2 in `tests/test_invoice_header.py` + 4 in `tests/test_pdf_wording.py`), all passing.
+- 95 automated tests (25 previous + 29 in `tests/test_attack_hardening.py` + 9 in `tests/test_delivery_notes.py` + 17 in `tests/test_invoice_language.py` + 4 in `tests/test_pdf_direction.py` + 2 in `tests/test_invoice_header.py` + 4 in `tests/test_pdf_wording.py` + 5 in `tests/test_activation_before_login.py`), all passing.
 - Offscreen Qt smoke tests: main window builds in French, Arabic and English; first-run owner setup completes end to end.
 
 Known limits
