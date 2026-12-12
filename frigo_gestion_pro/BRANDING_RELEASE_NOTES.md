@@ -49,9 +49,10 @@ Correctness
 - French documents use sentence case in their labels, for example "Mode de paiement", "Montant payé", "Total hors taxes (HT)" and "Accusé de réception client". The delivery-note labels follow the same rule.
 - In Arabic invoices, the quantity and total cells are vertically centred next to the Arabic description, so each row lines up.
 - Vendor only, never shipped: `licence_admin/licence_dashboard.py` issues one signed licence per customer machine. Before signing, it checks that the private key matches the public key in the application, keeps a history of issued licences, exports them to CSV, and verifies any licence the same way the application does. The private key stays outside the project.
+- Licence binding: the machine ID now uses only the Windows hardware identifiers (motherboard UUID, CPU ID, BIOS serial). Renaming the PC, changing the network card or upgrading Windows no longer breaks a licence. Licences issued with the previous ID format must be reissued.
 
 Tests
-- 110 automated tests (25 previous + 29 in `tests/test_attack_hardening.py` + 9 in `tests/test_delivery_notes.py` + 17 in `tests/test_invoice_language.py` + 4 in `tests/test_pdf_direction.py` + 2 in `tests/test_invoice_header.py` + 4 in `tests/test_pdf_wording.py` + 5 in `tests/test_activation_before_login.py` + 4 in `tests/test_arabic_text_size.py` + 11 in `tests/test_licence_admin.py`), all passing.
+- 113 automated tests (25 previous + 29 in `tests/test_attack_hardening.py` + 9 in `tests/test_delivery_notes.py` + 17 in `tests/test_invoice_language.py` + 4 in `tests/test_pdf_direction.py` + 2 in `tests/test_invoice_header.py` + 4 in `tests/test_pdf_wording.py` + 5 in `tests/test_activation_before_login.py` + 4 in `tests/test_arabic_text_size.py` + 11 in `tests/test_licence_admin.py` + 3 in `tests/test_machine_id_stability.py`), all passing.
 - Offscreen Qt smoke tests: main window builds in French, Arabic and English; first-run owner setup completes end to end.
 
 Known limits

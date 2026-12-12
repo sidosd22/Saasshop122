@@ -36,22 +36,32 @@ def _windows_tool(exe_name: str) -> str:
     return ntpath.join(system_root, "System32", "WindowsPowerShell", "v1.0", exe_name)
 
 
-def get_raw_machine_identifiers() -> str:
-    """Collects multi-attribute machine hardware metrics."""
-    components = []
+def _fallback_identifiers() -> list:
+    """Weaker identifiers, used only when no hardware identifier can be read.
 
-    # 1. Platform architecture & system node
-    components.append(f"OS:{platform.system()}-{platform.release()}-{platform.machine()}")
-
-    # 2. Node/Host identity & MAC address
+    Keeping them means a machine that cannot be probed still gets an ID that
+    differs from the other machines, instead of one ID shared by all of them.
+    """
+    components = [f"OS:{platform.system()}-{platform.release()}-{platform.machine()}"]
     try:
         mac_num = uuid.getnode()
-        mac_hex = f"{mac_num:012x}"
-        components.append(f"MAC:{mac_hex}")
+        components.append(f"MAC:{mac_num:012x}")
     except Exception:
         components.append("MAC:UNKNOWN")
+    components.append(f"NODE:{platform.node()}")
+    return components
 
-    # 3. Windows-specific hardware IDs
+
+def get_raw_machine_identifiers() -> str:
+    """Collects the hardware identifiers the licence is bound to.
+
+    The computer name, the network card and the Windows version are left out on
+    purpose: renaming the PC, adding a VPN or upgrading Windows must not break a
+    licence. They are used only when no hardware identifier can be read at all.
+    """
+    components = []
+
+    # Windows-specific hardware IDs
     if sys.platform == "win32":
         # 3.1 Motherboard UUID (WMIC -> PowerShell fallback)
         uuid_val = None
@@ -140,7 +150,7 @@ def get_raw_machine_identifiers() -> str:
         if bios_val:
             components.append(f"WIN_BIOS:{bios_val}")
 
-    # 4. Linux specific machine ID
+    # Linux specific machine ID
     elif sys.platform.startswith("linux"):
         for path in ["/etc/machine-id", "/var/lib/dbus/machine-id"]:
             if os.path.exists(path):
@@ -151,9 +161,8 @@ def get_raw_machine_identifiers() -> str:
                 except Exception:
                     pass
 
-    # 5. Fallback user/system seed
-    components.append(f"NODE:{platform.node()}")
-
+    if not components:
+        return "|".join(_fallback_identifiers())
     return "|".join(components)
 
 
