@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "frigo-gestion-pro"
+version = "1.1.2"
+description = "Offline cold-storage management software"
+requires-python = ">=3.11"
+dependencies = [
+  "PySide6>=6.7,<7", "SQLAlchemy>=2.0,<3", "cryptography>=50,<51",
+  "argon2-cffi>=23,<26", "openpyxl>=3.1,<4", "reportlab>=4,<5", "Pillow>=10,<13"
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".."]
+addopts = "-q"
