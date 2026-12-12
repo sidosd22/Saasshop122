@@ -38,6 +38,7 @@ Correctness
 - Invoices follow the application language, like delivery notes: labels, statuses (Émise, Impayée, Payée…), column headers, the default tax name (TVA / VAT / الرسم على القيمة المضافة), the company legal identifiers (Arabic names for RC, NIF, NIS and AI) and number formats are all in that language. A company tax name entered by the user is printed as entered, and so are customer and product names (an Arabic product name stays Arabic inside a French line).
 - Storage and service lines written when an invoice is created follow the application language at that moment, for example "تخزين دجاج مجمد - 98.00 كغ صافي (1 يوم @ 5.00 د.ج)" or "Stockage Poulet - 98,00 kg net (1 jour @ 5,00 DA)".
 - Arabic invoices print amounts, quantities and totals inside their columns; previously they could disappear outside the table.
+- Arabic text in PDFs (invoices, receipts and delivery notes) is drawn 50% larger, so it reads at the same size as the French and English text beside it. A token wider than its cell (a long number or e-mail address) is broken onto a second line instead of being cut at the edge of the image.
 - Arabic names and phrases inside French or English documents sit in a left-to-right line, so labels keep their order (for example "Client: شركة …" and "Adresse: …").
 - Phone numbers inside Arabic text, such as +213 (0) 550 00 00 00, stay in one piece and keep their order.
 - Payment receipts: the date is labelled "Payment date" (it was labelled "Invoice date"), payment modes are translated (Espèces / نقداً / Cash), and the default note follows the language.
@@ -47,9 +48,10 @@ Correctness
 - Dates in invoices, delivery notes and payment receipts follow the date format chosen in Settings (DD/MM/YYYY by default). Before, they printed ISO dates such as 2026-12-10 whatever the setting.
 - French documents use sentence case in their labels, for example "Mode de paiement", "Montant payé", "Total hors taxes (HT)" and "Accusé de réception client". The delivery-note labels follow the same rule.
 - In Arabic invoices, the quantity and total cells are vertically centred next to the Arabic description, so each row lines up.
+- Vendor only, never shipped: `licence_admin/licence_dashboard.py` issues one signed licence per customer machine. Before signing, it checks that the private key matches the public key in the application, keeps a history of issued licences, exports them to CSV, and verifies any licence the same way the application does. The private key stays outside the project.
 
 Tests
-- 95 automated tests (25 previous + 29 in `tests/test_attack_hardening.py` + 9 in `tests/test_delivery_notes.py` + 17 in `tests/test_invoice_language.py` + 4 in `tests/test_pdf_direction.py` + 2 in `tests/test_invoice_header.py` + 4 in `tests/test_pdf_wording.py` + 5 in `tests/test_activation_before_login.py`), all passing.
+- 110 automated tests (25 previous + 29 in `tests/test_attack_hardening.py` + 9 in `tests/test_delivery_notes.py` + 17 in `tests/test_invoice_language.py` + 4 in `tests/test_pdf_direction.py` + 2 in `tests/test_invoice_header.py` + 4 in `tests/test_pdf_wording.py` + 5 in `tests/test_activation_before_login.py` + 4 in `tests/test_arabic_text_size.py` + 11 in `tests/test_licence_admin.py`), all passing.
 - Offscreen Qt smoke tests: main window builds in French, Arabic and English; first-run owner setup completes end to end.
 
 Known limits

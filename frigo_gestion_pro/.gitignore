@@ -5,3 +5,9 @@ __pycache__/
 build/
 dist/
 *.spec.bak
+
+# Vendor licence material: never commit a private key or the issued-licence log
+licence_admin/keys/
+*cle_privee*
+*private_key*
+licences_emises*
