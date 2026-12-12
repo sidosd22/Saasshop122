@@ -33,6 +33,9 @@ from frigo_gestion_pro.app.utils.text import strip_bidi_controls
 _QT_APP = None
 _QT_FONT_READY = False
 _ARABIC_FONT_FAMILY = "Noto Sans Arabic"
+# Arabic lines are drawn with FreeSerif, whose letters look smaller than the Latin text
+# at the same point size. This factor brings Arabic text to the size of the Latin text around it.
+_ARABIC_SIZE_FACTOR = 1.5
 
 
 def _contains_arabic(value: Any) -> bool:
@@ -129,6 +132,21 @@ def _prepare_arabic_for_raqm(text: str) -> str:
     return _mark_latin_tokens(strip_bidi_controls(text))
 
 
+def _break_token(token: str, fits) -> list:
+    """Splits one token into consecutive pieces that each fit the width test `fits`."""
+    pieces = []
+    current = ""
+    for char in token:
+        if current and not fits(current + char):
+            pieces.append(current)
+            current = char
+        else:
+            current += char
+    if current:
+        pieces.append(current)
+    return pieces
+
+
 def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.0):
     """Render Arabic/mixed text with Pillow+RAQM and embed it sharply in the PDF.
 
@@ -152,7 +170,7 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
     text = html_lib.unescape(text)
 
     scale = 4
-    font_px = max(28, int(style.fontSize * scale))
+    font_px = max(28, int(style.fontSize * _ARABIC_SIZE_FACTOR * scale))
     max_width_px = max(160, int(max_width_mm / 25.4 * 72 * scale))
     draw_probe = ImageDraw.Draw(PILImage.new("RGBA", (10, 10), (255, 255, 255, 0)))
     use_raqm = _raqm_available()
@@ -173,7 +191,26 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
         layout_kwargs = {}
     anchor = "ra" if base == "R" else "la"
 
-    # Wrap by measured RTL width, preserving explicit line breaks.
+    def width_of(value: str) -> int:
+        bbox = draw_probe.textbbox((0, 0), shape(value), font=font, **layout_kwargs)
+        return bbox[2] - bbox[0]
+
+    def fits(value: str) -> bool:
+        return width_of(value) <= max_width_px
+
+    # A token wider than the cell (an invoice number, for example) first makes the whole text a
+    # little smaller, down to 75% of its size, so that it stays on one line. Only a token that is
+    # still too wide at that size is broken, below.
+    floor_px = max(12, int(font_px * 0.75))
+    widest = max((width_of(word) for word in text.split()), default=0)
+    while widest > max_width_px and font_px > floor_px:
+        font_px = max(floor_px, int(font_px * max_width_px / widest * 0.97))
+        font = ImageFont.truetype(str(font_path), font_px, layout_engine=layout_engine)
+        widest = max((width_of(word) for word in text.split()), default=0)
+
+    # Wrap by measured RTL width, preserving explicit line breaks. A token wider than the
+    # cell (a long number or e-mail address) is broken into pieces that fit, so that no
+    # letter is cut at the edge of the image.
     lines = []
     for raw_line in text.split("\n"):
         words = raw_line.split()
@@ -182,16 +219,17 @@ def _arabic_flowable(html: str, style: ParagraphStyle, max_width_mm: float = 82.
             continue
         current = ""
         for word in words:
-            candidate = word if not current else current + " " + word
-            bbox = draw_probe.textbbox((0, 0), shape(candidate), font=font, **layout_kwargs)
-            if current and bbox[2] - bbox[0] > max_width_px:
-                lines.append(current)
-                current = word
-            else:
-                current = candidate
+            pieces = [word] if fits(word) else _break_token(word, fits)
+            for piece in pieces:
+                candidate = piece if not current else current + " " + piece
+                if current and not fits(candidate):
+                    lines.append(current)
+                    current = piece
+                else:
+                    current = candidate
         lines.append(current)
 
-    line_height = max(font_px + 8, int(style.leading * scale))
+    line_height = max(font_px + 8, int(style.leading * _ARABIC_SIZE_FACTOR * scale))
     padding = 8 * scale
     image_h = max(line_height + padding, len(lines) * line_height + padding)
     image = PILImage.new("RGBA", (max_width_px + padding, image_h), (255, 255, 255, 0))
